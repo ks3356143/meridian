@@ -19,7 +19,9 @@
   min-height: 2.5rem;
   outline: none !important;
   overflow-wrap: anywhere;
-  padding: 8px 0.4rem;
+  /* 光学补偿：CJK 字形视觉重心偏上，顶 +1px、底 -1px 压回中心（单行 40px 不变）。 */
+  padding: 9px 0.4rem 7px;
+  position: relative;
   transition:
     background-color 0.16s var(--ease-out-strong),
     border-color 0.16s var(--ease-out-strong),
@@ -49,10 +51,13 @@
     inset 2px 0 0 var(--primary) !important;
 }
 
+/* 占位脱离行内流：否则空 contenteditable 的光标会画在 ::before 文本之后。 */
 .editor[data-empty="true"]::before {
   color: color-mix(in srgb, var(--muted-foreground) 96%, transparent);
   content: attr(data-placeholder);
+  inset: 9px 0.4rem auto;
   pointer-events: none;
+  position: absolute;
 }
 
 .cell[data-missing="true"] .editor:not(:focus) {

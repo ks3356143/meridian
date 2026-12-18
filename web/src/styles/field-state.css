@@ -54,6 +54,11 @@
     background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* 光学补偿：CJK 字形视觉重心偏上；顶内边距比底多 2px，flex 居中下文字下移 1px（与 Button / EditableCell 同口径）。 */
+[data-slot="select-trigger"] {
+  padding-top: calc(0.5rem + 2px);
+}
+
 [data-invalid-group] {
   border-color: transparent;
   background-color: transparent;

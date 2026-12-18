@@ -230,17 +230,18 @@ export function TestItemsWorkbench({
 
   if (view !== "tree") {
     return (
-      <TestItemsWorkbenchSecondaryView
-        view={view}
-        pageRef={pageRef}
-        projectId={project.id}
-        roundId={roundId}
-        viewBar={viewBar}
-        onOpenType={openTypeInTree}
-        onOpenTarget={openTraceTarget}
-        onOpenRequirement={openRequirement}
-        onOpenStep={openAnnotationStep}
-      />
+      <section ref={pageRef} className={styles.workbench}>
+        {viewBar}
+        <TestItemsWorkbenchSecondaryView
+          view={view}
+          projectId={project.id}
+          roundId={roundId}
+          onOpenType={openTypeInTree}
+          onOpenTarget={openTraceTarget}
+          onOpenRequirement={openRequirement}
+          onOpenStep={openAnnotationStep}
+        />
+      </section>
     );
   }
 

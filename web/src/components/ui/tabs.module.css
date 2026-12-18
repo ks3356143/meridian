@@ -46,18 +46,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   position: relative;
-  scrollbar-color: color-mix(in srgb, var(--primary) 34%, transparent) transparent;
-  scrollbar-width: thin;
   animation: hudRailScan 1.6s var(--ease-out-strong) 160ms 1 both;
-}
-
-.hudList::-webkit-scrollbar {
-  height: 4px;
-}
-
-.hudList::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--primary) 34%, transparent);
-  border-radius: 999px;
 }
 
 .hudList [data-slot="tabs-trigger"] {

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"chenmeridian/internal/modules/contentblocks"
 )
@@ -437,20 +439,86 @@ func normalizeAnnotationText(value string) string {
 	return strings.TrimSpace(strings.Join(strings.Fields(value), " "))
 }
 
+// clipAnnotationBefore 返回 normalizeAnnotationText(value) 的末尾 limit 个字符。
+// 只从尾部倒扫到凑够 limit 个字符，避免每个高亮都把整段前缀重新规范化和转 []rune。
 func clipAnnotationBefore(value string, limit int) string {
-	runes := []rune(normalizeAnnotationText(value))
-	if len(runes) > limit {
-		runes = runes[len(runes)-limit:]
+	if limit <= 0 {
+		return ""
 	}
-	return string(runes)
+	i := len(value)
+	// 跳过尾部空白，对应 normalizeAnnotationText 的 TrimSpace。
+	for i > 0 {
+		r, size := utf8.DecodeLastRuneInString(value[:i])
+		if !unicode.IsSpace(r) {
+			break
+		}
+		i -= size
+	}
+	out := make([]rune, 0, limit)
+	for i > 0 && len(out) < limit {
+		r, size := utf8.DecodeLastRuneInString(value[:i])
+		i -= size
+		if unicode.IsSpace(r) {
+			for i > 0 {
+				nr, nsize := utf8.DecodeLastRuneInString(value[:i])
+				if !unicode.IsSpace(nr) {
+					break
+				}
+				i -= nsize
+			}
+			if i == 0 {
+				break // 开头空白对应 TrimSpace，直接丢弃
+			}
+			if len(out) < limit {
+				out = append(out, ' ')
+			}
+			continue
+		}
+		out = append(out, r)
+	}
+	for l, r := 0, len(out)-1; l < r; l, r = l+1, r-1 {
+		out[l], out[r] = out[r], out[l]
+	}
+	return string(out)
 }
 
+// clipAnnotationAfter 返回 normalizeAnnotationText(value) 的前 limit 个字符；只正扫到凑够为止。
 func clipAnnotationAfter(value string, limit int) string {
-	runes := []rune(normalizeAnnotationText(value))
-	if len(runes) > limit {
-		runes = runes[:limit]
+	if limit <= 0 {
+		return ""
 	}
-	return string(runes)
+	i := 0
+	// 跳过开头空白，对应 normalizeAnnotationText 的 TrimSpace。
+	for i < len(value) {
+		r, size := utf8.DecodeRuneInString(value[i:])
+		if !unicode.IsSpace(r) {
+			break
+		}
+		i += size
+	}
+	out := make([]rune, 0, limit)
+	for i < len(value) && len(out) < limit {
+		r, size := utf8.DecodeRuneInString(value[i:])
+		i += size
+		if unicode.IsSpace(r) {
+			for i < len(value) {
+				nr, nsize := utf8.DecodeRuneInString(value[i:])
+				if !unicode.IsSpace(nr) {
+					break
+				}
+				i += nsize
+			}
+			if i >= len(value) {
+				break // 末尾空白对应 TrimSpace，直接丢弃
+			}
+			if len(out) < limit {
+				out = append(out, ' ')
+			}
+			continue
+		}
+		out = append(out, r)
+	}
+	return string(out)
 }
 
 func clipAnnotationRunes(value string, limit int) string {

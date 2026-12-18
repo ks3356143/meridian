@@ -83,8 +83,14 @@ func (s *Service) SearchCases(ctx context.Context, testItemID, query string) ([]
 	}
 	blocksByStep := make(map[string]map[string]string)
 	if len(steps) > 0 {
-		var blocks []contentblocks.ContentBlock
+		// 查找只用 key 与纯文本快照，不加载最重的 body_json。
+		var blocks []struct {
+			BlockKey  string `gorm:"column:block_key"`
+			PlainText string `gorm:"column:plain_text"`
+		}
 		if err := s.db.WithContext(ctx).
+			Model(&contentblocks.ContentBlock{}).
+			Select("block_key, plain_text").
 			Where("owner_type = ? AND owner_id IN ? AND block_key LIKE ?",
 				contentblocks.OwnerTypeTestCase, caseIDs, "step.%").
 			Find(&blocks).Error; err != nil {

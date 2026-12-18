@@ -273,7 +273,12 @@ func PlainText(root Node) string {
 
 // HasContent 判断正文是否包含可展示内容；图片和表格结构也算内容，不能只看纯文本。
 func HasContent(root Node) bool {
-	if strings.TrimSpace(PlainText(root)) != "" {
+	return hasContentWithPlainText(root, PlainText(root))
+}
+
+// hasContentWithPlainText 复用调用方已算好的纯文本，避免同一棵树再遍历一遍。
+func hasContentWithPlainText(root Node, plainText string) bool {
+	if plainText != "" {
 		return true
 	}
 	return hasStructuredContent(root)

@@ -42,7 +42,7 @@
 .option {
   align-items: center;
   background: transparent;
-  border: 1px solid transparent;
+  border-radius: 0.25rem;
   color: var(--foreground);
   cursor: pointer;
   display: flex;
@@ -52,16 +52,17 @@
   padding: 0.4rem 0.5rem;
   text-align: left;
   transition:
-    background-color 180ms var(--ease-out-strong),
-    border-color 180ms var(--ease-out-strong),
-    color 180ms var(--ease-out-strong);
+    background-color 150ms var(--ease-out-strong),
+    box-shadow 150ms var(--ease-out-strong),
+    color 150ms var(--ease-out-strong);
   width: 100%;
 }
 
+/* 与全站下拉选项高亮统一：primary/8 背景 + 左侧 2px 主色条 + primary 文字，150ms。 */
 .option:hover,
 .option[aria-selected="true"] {
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
-  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+  box-shadow: inset 2px 0 0 var(--primary);
   color: var(--primary);
 }
 

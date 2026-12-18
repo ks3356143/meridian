@@ -9,7 +9,10 @@
 
 dist/
 bin/
-coverage*
+# 覆盖率产物（不能用 coverage* 通配：会误伤源码 web/src/features/test-items/types/coverage.ts）
+coverage/
+coverage.out
+coverage.html
 
 # 本地运行数据
 logs/

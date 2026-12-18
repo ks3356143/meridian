@@ -91,5 +91,6 @@ func (s *Service) saveBody(
 	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(ownerID) == "" {
 		return errors.New("内容块拥有者信息不完整")
 	}
-	return s.persist(ctx, projectID, ownerID, doc, origin, authoringMode, operator)
+	_, err := s.persist(ctx, projectID, ownerID, doc, origin, authoringMode, operator)
+	return err
 }

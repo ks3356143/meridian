@@ -143,3 +143,36 @@ func annotationTestRun(text string, marks []string) contentblocks.Node {
 	}
 	return run
 }
+
+// 只扫尾部/头部的裁剪必须与「整段规范化后再截取」完全等价。
+func TestClipAnnotationMatchesFullNormalize(t *testing.T) {
+	referenceBefore := func(value string, limit int) string {
+		runes := []rune(normalizeAnnotationText(value))
+		if len(runes) > limit {
+			runes = runes[len(runes)-limit:]
+		}
+		return string(runes)
+	}
+	referenceAfter := func(value string, limit int) string {
+		runes := []rune(normalizeAnnotationText(value))
+		if len(runes) > limit {
+			runes = runes[:limit]
+		}
+		return string(runes)
+	}
+	values := []string{
+		"", "   ", "abc", "  abc  ", "abc def", "a   b\t\nc",
+		"开头 中间 结尾的说明文字", "  多行\n\n文本\t带 制表符  ",
+		"第一段很长很长的中文内容，第二段也很长，第三段收尾。", "　全角　空格 示例　",
+	}
+	for _, value := range values {
+		for _, limit := range []int{0, 1, 2, 3, 4, 6, 80} {
+			if got, want := clipAnnotationBefore(value, limit), referenceBefore(value, limit); got != want {
+				t.Fatalf("clipAnnotationBefore(%q, %d) = %q, want %q", value, limit, got, want)
+			}
+			if got, want := clipAnnotationAfter(value, limit), referenceAfter(value, limit); got != want {
+				t.Fatalf("clipAnnotationAfter(%q, %d) = %q, want %q", value, limit, got, want)
+			}
+		}
+	}
+}

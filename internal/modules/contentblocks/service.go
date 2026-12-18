@@ -142,7 +142,7 @@ func (s *Service) RequirementBody(ctx context.Context, requirementID string) (Bo
 		PlainText:     plainText,
 		Origin:        block.Origin,
 		AuthoringMode: block.AuthoringMode,
-		HasContent:    HasContent(doc),
+		HasContent:    hasContentWithPlainText(doc, plainText),
 		UpdatedAt:     block.UpdatedAt.Format(time.RFC3339),
 	}, nil
 }
@@ -178,19 +178,19 @@ func (s *Service) SaveRequirementBody(
 		return BodyResponse{}, fmt.Errorf("创作方式 %q 不受支持", authoringMode)
 	}
 
-	if err := s.persist(ctx, ref.ProjectID, ref.ID, doc, origin, authoringMode, operator); err != nil {
+	view, err := s.persist(ctx, ref.ProjectID, ref.ID, doc, origin, authoringMode, operator)
+	if err != nil {
 		return BodyResponse{}, err
 	}
-	plainText := PlainText(doc)
 	now := time.Now().UTC()
 
 	return BodyResponse{
 		RequirementID: ref.ID,
 		Doc:           doc,
-		PlainText:     plainText,
+		PlainText:     view.PlainText,
 		Origin:        origin,
 		AuthoringMode: authoringMode,
-		HasContent:    HasContent(doc),
+		HasContent:    view.HasContent,
 		UpdatedAt:     now.Format(time.RFC3339),
 	}, nil
 }
@@ -260,10 +260,11 @@ func (s *Service) LoadBlocks(
 		if err != nil {
 			return nil, fmt.Errorf("内容块数据非法: %w", err)
 		}
+		plainText := PlainText(doc)
 		views[block.BlockKey] = BlockView{
 			Doc:        doc,
-			PlainText:  PlainText(doc),
-			HasContent: HasContent(doc),
+			PlainText:  plainText,
+			HasContent: hasContentWithPlainText(doc, plainText),
 			UpdatedAt:  block.UpdatedAt,
 		}
 	}
@@ -346,7 +347,7 @@ func (s *Service) SaveBlock(
 		return BlockView{}, fmt.Errorf("保存内容块失败: %w", err)
 	}
 
-	return BlockView{Doc: doc, PlainText: plainText, HasContent: HasContent(doc), UpdatedAt: now}, nil
+	return BlockView{Doc: doc, PlainText: plainText, HasContent: hasContentWithPlainText(doc, plainText), UpdatedAt: now}, nil
 }
 
 // persist 写入需求正文块。正文块是正文的权威源，不再回写 software_requirements.description。
@@ -358,10 +359,13 @@ func (s *Service) persist(
 	origin string,
 	authoringMode string,
 	operator string,
-) error {
-	_, err := s.SaveBlock(ctx, projectID, OwnerTypeRequirement, ownerID, BlockKeyRequirementBody, doc, SaveBlockOptions{
+) (BlockView, error) {
+	view, err := s.SaveBlock(ctx, projectID, OwnerTypeRequirement, ownerID, BlockKeyRequirementBody, doc, SaveBlockOptions{
 		Origin:        origin,
 		AuthoringMode: authoringMode,
 	}, operator)
-	return err
+	if err != nil {
+		return BlockView{}, err
+	}
+	return view, nil
 }

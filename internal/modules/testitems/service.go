@@ -222,6 +222,27 @@ func (s *Service) GetTestItem(ctx context.Context, testItemID string) (TestItem,
 
 // EnsureStaticItemDefaults 为历史静态测试项懒补齐默认测试方法子项（幂等；已被用户改动过的不覆盖）。
 func (s *Service) EnsureStaticItemDefaults(ctx context.Context, projectID string) error {
+	// 工作台 GET 每次都走这里；先在事务外用一条查询确认确有待补齐项，避免空事务锁住单连接 SQLite。
+	db := s.db.WithContext(ctx)
+	var firstRound Round
+	err := db.Table("test_rounds").Where("project_id = ? AND round_number = 1", projectID).First(&firstRound).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return fmt.Errorf("查询轮次失败: %w", err)
+	}
+	if err == nil {
+		var pending int64
+		if err := db.Table("test_items AS ti").
+			Joins("JOIN test_item_types AS it ON it.code = ti.type_code").
+			Where("ti.project_id = ? AND ti.round_id = ?", projectID, firstRound.ID).
+			Where("it.is_static = 1 AND (it.default_test_method <> '' OR it.default_test_method_fpga <> '')").
+			Where("NOT EXISTS (SELECT 1 FROM test_sub_items AS si WHERE si.test_item_id = ti.id)").
+			Count(&pending).Error; err != nil {
+			return fmt.Errorf("检查静态测试项默认子项失败: %w", err)
+		}
+		if pending == 0 {
+			return nil
+		}
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		firstRound, err := ensureRound(ctx, tx, projectID)
 		if err != nil {

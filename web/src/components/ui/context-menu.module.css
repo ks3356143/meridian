@@ -41,8 +41,9 @@
 }
 
 .item[data-highlighted] {
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
-  box-shadow: inset 2px 0 0 var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+  /* 色条写进 background-image：Animate UI 菜单的滑动高亮面只复制 background-color/background-image/border-radius，box-shadow 会留在原地导致条与背景不同步。 */
+  background-image: linear-gradient(to right, var(--primary) 0 2px, transparent 2px);
   color: var(--primary);
 }
 
@@ -56,8 +57,8 @@
 }
 
 .destructive[data-highlighted] {
-  background: color-mix(in srgb, var(--destructive) 8%, transparent);
-  box-shadow: inset 2px 0 0 var(--destructive);
+  background-color: color-mix(in srgb, var(--destructive) 8%, transparent);
+  background-image: linear-gradient(to right, var(--destructive) 0 2px, transparent 2px);
   color: var(--destructive);
 }
 
