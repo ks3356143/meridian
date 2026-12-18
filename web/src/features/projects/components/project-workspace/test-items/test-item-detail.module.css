@@ -1364,11 +1364,11 @@
     color-mix(in srgb, var(--muted-foreground) 7%, var(--card))
   );
   border-bottom: 1px solid var(--border);
-  color: color-mix(in srgb, var(--muted-foreground) 96%, transparent);
+  color: var(--foreground);
   font-size: 0.7rem;
-  font-weight: 620;
+  font-weight: 600;
   padding: 0.32rem 0.55rem;
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -1530,4 +1530,33 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+/* DC 测试项描述：只给一句来源说明和跳转。 */
+.dcDescription {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.dcDescriptionHint {
+  color: var(--muted-foreground);
+  display: block;
+  font-size: 0.68rem;
+  margin-top: 0.25rem;
+}
+
+.dcDescriptionPreview {
+  background: var(--popover);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--primary));
+  box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--foreground) 42%, transparent);
+  color: var(--popover-foreground);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  max-height: 22rem;
+  max-width: 26rem;
+  overflow: auto;
+  padding: 0.45rem 0.6rem;
+  white-space: pre-line;
+  z-index: 50;
 }

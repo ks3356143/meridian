@@ -1,6 +1,8 @@
-import { AlertTriangle, FileCheck2, FileText, Plus, X } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, FileCheck2, FileText, Plus, Trash2, X } from "lucide-react";
 import { Fade } from "@animate-ui/react/primitives/effects/fade";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { TabsContent } from "@/components/ui/tabs";
 import type { StaticState } from "@/features/test-items/types";
@@ -19,6 +21,48 @@ export function DcDocsTab({
   addDocuments: (names: string[]) => void;
   update: (recipe: (draft: StaticState) => void) => void;
 }) {
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const documents = state.documents;
+  const selectedCount = documents.reduce(
+    (count, doc) => count + (selectedIds.has(doc.id) ? 1 : 0),
+    0,
+  );
+  const allSelected = documents.length > 0 && selectedCount === documents.length;
+  const toggleAll = (checked: boolean | "indeterminate") =>
+    setSelectedIds(checked === true ? new Set(documents.map((doc) => doc.id)) : new Set());
+  const toggleOne = (id: string, checked: boolean | "indeterminate") =>
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked === true) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const removeSelected = () => {
+    update((next) => {
+      next.documents = next.documents.filter((doc) => !selectedIds.has(doc.id));
+    });
+    setSelectedIds(new Set());
+  };
+  const batchDelete = (
+    <ConfirmAction
+      title="删除受审文档"
+      description={`确认从清单中移除选中的 ${selectedCount} 项受审文档？`}
+      confirmLabel="确认删除"
+      onConfirm={removeSelected}
+    >
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        className={dcStyles.dcDocBatchDelete}
+        disabled={selectedCount === 0}
+      >
+        <Trash2 aria-hidden />
+        {selectedCount > 0 ? `删除所选 ${selectedCount} 项` : "删除所选"}
+      </Button>
+    </ConfirmAction>
+  );
+
   return (
     <TabsContent value="docs" className={dcStyles.dcTabPanel}>
       {missingDocs.length > 0 ? (
@@ -34,6 +78,7 @@ export function DcDocsTab({
             >
               补齐推荐文档
             </Button>
+            {batchDelete}
           </div>
         </Fade>
       ) : (
@@ -41,6 +86,7 @@ export function DcDocsTab({
           <div className={dcStyles.dcBanner} data-tone="ok">
             <FileCheck2 aria-hidden />
             <span>受审文档清单已补齐。</span>
+            {batchDelete}
           </div>
         </Fade>
       )}
@@ -48,15 +94,24 @@ export function DcDocsTab({
         <table className={dcStyles.dcDocTable}>
           <thead>
             <tr>
+              <th>
+                <Checkbox
+                  checked={allSelected ? true : selectedCount > 0 ? "indeterminate" : false}
+                  aria-label="全选受审文档"
+                  disabled={documents.length === 0}
+                  onCheckedChange={toggleAll}
+                />
+              </th>
               <th>#</th>
               <th>文档名称</th>
+              <th>编号</th>
               <th>版本</th>
               <th>类别</th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody>
-            {state.documents.map((doc, index) => (
+            {documents.map((doc, index) => (
               <Fade
                 key={doc.id}
                 asChild
@@ -65,6 +120,13 @@ export function DcDocsTab({
                 transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
               >
                 <tr className={dcStyles.dcDocTableRow}>
+                  <td>
+                    <Checkbox
+                      checked={selectedIds.has(doc.id)}
+                      aria-label={`选择 ${doc.name || "未命名文档"}`}
+                      onCheckedChange={(checked) => toggleOne(doc.id, checked)}
+                    />
+                  </td>
                   <td className={dcStyles.dcDocSeq}>{String(index + 1).padStart(2, "0")}</td>
                   <td>
                     <div className={dcStyles.dcDocName}>
@@ -81,6 +143,20 @@ export function DcDocsTab({
                         }
                       />
                     </div>
+                  </td>
+                  <td>
+                    <Input
+                      value={doc.code ?? ""}
+                      placeholder="编号"
+                      aria-label="受审文档编号"
+                      className={dcStyles.dcDocVersionInput}
+                      onChange={(event) =>
+                        update((next) => {
+                          const target = next.documents.find((item) => item.id === doc.id);
+                          if (target) target.code = event.target.value;
+                        })
+                      }
+                    />
                   </td>
                   <td>
                     <Input
@@ -135,6 +211,7 @@ export function DcDocsTab({
               next.documents.push({
                 id: crypto.randomUUID(),
                 name: "自定义文档",
+                code: "",
                 version: "",
                 category: "自定义",
                 seq: next.documents.length + 1,

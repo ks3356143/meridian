@@ -159,9 +159,9 @@
   background: color-mix(in srgb, var(--primary) 7%, var(--card));
   border-bottom: 1px solid var(--border);
   border-right: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  color: var(--muted-foreground);
+  color: var(--foreground);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.5rem 0.45rem;
   position: sticky;
   text-align: center;

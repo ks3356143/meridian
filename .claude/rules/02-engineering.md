@@ -61,7 +61,7 @@ pwsh scripts/check-md-links.ps1
 2. 前端在 `web/` 执行 `npm outdated`，检查全部 npm 依赖库，包含 React、Vite、React Router、Tailwind、TanStack、Radix、shadcn 相关依赖和构建工具等；有可用更新时升级到最新稳定版并更新 `package-lock.json`。React Router 相关包必须保持同一版本，不使用 `--force` 掩盖 peer dependency 冲突。
 3. 依赖发生变化后，后端至少执行 `go test ./... -count=1`、`go vet ./...` 和 `go build -o bin/chenmeridian.exe ./cmd/chenmeridian`；前端至少执行 `npm run check`。验证通过后再启动服务。
 4. 若最新版本与当前技术栈或运行环境不兼容，保留可用的最新兼容版本，并在汇报和当天跨会话记忆中记录未升级项、原因和后续处理条件。
-5. 同一时机必须检查 OfficeCLI 更新：用 `npm view @officecli/officecli version` 对比本机 `officecli --version`，有更新即升级到最新稳定版；升级后顺手过一遍 `officecli --help`、`officecli help docx`（`xlsx`/`pptx` 同理）和本地 skill 文件，把新增命令、快捷能力与版本变化记入 [srs/03-技术路线.md](../../srs/03-技术路线.md)。OfficeCLI 一旦接入文档生成链路，升级后必须补跑保真度回归（dump → 回放 → `validate` → 截图对比）再交付。
+5. **以下四类不由代理检查或更新**（2026-12-15 用户决定）：npm 本体与全局 npm 包、OfficeCLI、agent-desktop、agent-browser。由用户自行维护版本；代理不得擅自升级或替换二进制。用户点名要求时除外。
 6. 依赖检查结果和升级结果属于启动汇报内容；无更新时明确说明已检查，有更新时说明升级项和验证结果。
 
 ## Skills 更新提醒铁律

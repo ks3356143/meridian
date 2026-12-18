@@ -24,6 +24,13 @@ func TestBatchAssignCasesUpdatesSelectedOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建用例失败: %v", err)
 	}
+	firstStep, err := service.CreateStep(ctx, first.ID, "列表显示匹配参数")
+	if err != nil {
+		t.Fatalf("创建步骤失败: %v", err)
+	}
+	if _, err := service.CreateStep(ctx, second.ID, "新增成功"); err != nil {
+		t.Fatalf("创建步骤失败: %v", err)
+	}
 
 	updated, err := service.BatchAssignCases(ctx, item.ID, BatchAssignCasesInput{
 		CaseIDs:  []string{first.ID},
@@ -41,12 +48,27 @@ func TestBatchAssignCasesUpdatesSelectedOnly(t *testing.T) {
 		updated[0].ExecDate.Format("2006-01-02") != "2026-10-20" {
 		t.Fatalf("状态或日期未写入: %+v", updated[0])
 	}
+	steps, err := service.ListSteps(ctx, first.ID)
+	if err != nil || len(steps) != 1 || steps[0].Passed != "pass" {
+		t.Fatalf("批量状态应穿透写步骤: %+v / %v", steps, err)
+	}
+	if _, err := service.UpdateStep(ctx, firstStep.ID, UpdateStepInput{ExpectText: ptr("列表显示匹配参数（修订）")}); err != nil {
+		t.Fatalf("编辑步骤失败: %v", err)
+	}
+	afterEdit, err := service.GetCase(ctx, first.ID)
+	if err != nil || afterEdit.Status != "passed" {
+		t.Fatalf("步骤编辑后批量状态不应被冲掉: %+v / %v", afterEdit, err)
+	}
 	untouched, err := service.GetCase(ctx, second.ID)
 	if err != nil {
 		t.Fatalf("读取未选用例失败: %v", err)
 	}
 	if untouched.Status != "pending" || untouched.TesterID != nil || untouched.ExecDate != nil {
 		t.Fatalf("未选用例不应被修改: %+v", untouched)
+	}
+	untouchedSteps, err := service.ListSteps(ctx, second.ID)
+	if err != nil || len(untouchedSteps) != 1 || untouchedSteps[0].Passed != "none" {
+		t.Fatalf("未选用例的步骤不应被修改: %+v / %v", untouchedSteps, err)
 	}
 }
 

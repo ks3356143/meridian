@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Root as Collapsible,
   CollapsibleContent,
@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { requirementsApi } from "@/features/requirements/api";
 import { useLastPresent } from "@/hooks/use-last-present";
 import type {
@@ -17,10 +18,11 @@ import type {
   StaticState,
   StaticWorkbench,
 } from "@/features/test-items/types";
-import { checkStats } from "./static-dc-model";
+import { checkStats, visibleChecks } from "./static-dc-model";
 import { DcSheetsTab } from "./static-dc-sheets";
 import { DcDocsTab } from "./static-dc-docs";
 import { IssueCreateDialog } from "./static-dc-issue-dialog";
+import { useDcDescriptionSync } from "./use-dc-description-sync";
 import styles from "./static-workbench.module.css";
 import dcStyles from "./static-dc.module.css";
 
@@ -31,6 +33,46 @@ type DcWorkbenchProps = {
   catalog: StaticWorkbench["catalog"];
   update: (recipe: (draft: StaticState) => void) => void;
 };
+
+function DcConfigRow({
+  item,
+  index,
+}: {
+  item: { ok: boolean; label: string; hint: string };
+  index: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const hintRef = useRef<HTMLElement>(null);
+  // 文字没被截断时不弹提示。
+  const isTruncated = () =>
+    [labelRef.current, hintRef.current].some(
+      (element) => element !== null && element.scrollWidth > element.clientWidth + 1,
+    );
+  return (
+    <Tooltip open={open} onOpenChange={(next) => setOpen(next && isTruncated())}>
+      <TooltipTrigger asChild>
+        <Fade
+          asChild
+          delay={index * 26}
+          initialOpacity={0.7}
+          transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        >
+          <div className={dcStyles.dcConfigRow} data-ok={item.ok ? "true" : undefined}>
+            <span className={dcStyles.dcConfigIcon}>{item.ok ? "✓" : "●"}</span>
+            <span ref={labelRef} className={dcStyles.dcConfigLabel}>
+              {item.label}
+            </span>
+            <em ref={hintRef}>{item.hint}</em>
+          </div>
+        </Fade>
+      </TooltipTrigger>
+      <TooltipContent side="top">
+        {item.label}：{item.hint}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function sheetDocumentType(sheet: StaticReviewSheet) {
   if (sheet.documentType) return sheet.documentType;
@@ -56,6 +98,7 @@ function sheetNameKey(name: string) {
 
 export function DcWorkbench({ testItemId, projectCode, state, catalog, update }: DcWorkbenchProps) {
   const queryClient = useQueryClient();
+  useDcDescriptionSync(testItemId, state.documents);
   const [tab, setTab] = useState("docs");
   const [expandedSheets, setExpandedSheets] = useState<Set<string>>(new Set());
   const [openConfig, setOpenConfig] = useState(false);
@@ -66,13 +109,13 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
   } | null>(null);
   const renderedIssueTarget = useLastPresent(issueTarget);
 
-  const allChecks = state.reviewSheets.flatMap((sheet) => sheet.checks);
+  const allChecks = state.reviewSheets.flatMap((sheet) => visibleChecks(sheet.checks));
   const stats = checkStats(allChecks);
   const missingDocs = catalog.documentOptions.filter(
     (name) => !state.documents.some((doc) => doc.name === name),
   );
   const sheetsWithFail = state.reviewSheets.filter((sheet) =>
-    sheet.checks.some((check) => check.result === "failed"),
+    visibleChecks(sheet.checks).some((check) => check.result === "failed"),
   );
   const sheetsWithoutTarget = state.reviewSheets.filter(
     (sheet) => !sheet.targetDocumentName?.trim(),
@@ -169,6 +212,7 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
         next.documents.push({
           id: crypto.randomUUID(),
           name,
+          code: "",
           version: "",
           category: "GJB 438C",
           seq: next.documents.length + 1,
@@ -189,7 +233,7 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
   const uploadEvidence = async (
     sheet: StaticReviewSheet,
     check: StaticReviewCheck,
-    files: FileList | null,
+    files: FileList | File[] | null,
   ) => {
     if (!files?.length) return;
     const room = 9 - (check.images?.length ?? 0);
@@ -287,23 +331,7 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
             </div>
             <div className={dcStyles.dcConfigGrid}>
               {configItems.map((item, index) => (
-                <Fade
-                  key={item.label}
-                  asChild
-                  delay={index * 26}
-                  initialOpacity={0.7}
-                  transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-                >
-                  <div
-                    className={dcStyles.dcConfigRow}
-                    data-ok={item.ok ? "true" : undefined}
-                    title={`${item.label}：${item.hint}`}
-                  >
-                    <span className={dcStyles.dcConfigIcon}>{item.ok ? "✓" : "●"}</span>
-                    <span className={dcStyles.dcConfigLabel}>{item.label}</span>
-                    <em>{item.hint}</em>
-                  </div>
-                </Fade>
+                <DcConfigRow key={item.label} item={item} index={index} />
               ))}
             </div>
           </div>

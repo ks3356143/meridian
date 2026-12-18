@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"gorm.io/gorm"
 )
 
 const (
@@ -41,6 +43,7 @@ type batchRequirement struct {
 	Name          string `gorm:"column:name"`
 	Status        string `gorm:"column:status"`
 	Description   string `gorm:"column:description"`
+	PrimaryKind   string `gorm:"column:primary_kind"`
 }
 
 // CreateTestItemsFromRequirements 按需求批量创建测试项；默认跳过已关联和待补描述需求。
@@ -57,7 +60,7 @@ func (s *Service) CreateTestItemsFromRequirements(
 		return result, err
 	}
 	query := s.db.WithContext(ctx).Table("software_requirements").
-		Select("id, chapter_number, name, status, description").
+		Select("id, chapter_number, name, status, description, primary_kind").
 		Where("project_id = ?", projectID)
 	if all {
 		query = query.Where("status = ?", "official").Order("chapter_number asc, name asc")
@@ -76,78 +79,98 @@ func (s *Service) CreateTestItemsFromRequirements(
 	result.Total = len(requirements)
 	result.Items = make([]BatchCreateFromRequirementsItem, 0, len(requirements))
 
-	linkedRequirementIDs := make(map[string]struct{})
-	if len(requirements) > 0 {
+	if len(requirements) == 0 {
+		return result, nil
+	}
+
+	// 整批一个事务：逐条创建复用预加载数据，避免每条一次提交与重复查询。
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		linkedRequirementIDs := make(map[string]struct{})
 		var linkedIDs []string
-		if err := s.db.WithContext(ctx).Table("requirement_test_items AS link").
+		if err := tx.Table("requirement_test_items AS link").
 			Joins("JOIN test_items AS item ON item.id = link.test_item_id").
 			Where("link.project_id = ? AND item.round_id = ?", projectID, round.ID).
 			Distinct("link.requirement_id").
 			Pluck("link.requirement_id", &linkedIDs).Error; err != nil {
-			return result, fmt.Errorf("查询需求测试项关联失败: %w", err)
+			return fmt.Errorf("查询需求测试项关联失败: %w", err)
 		}
 		for _, requirementID := range linkedIDs {
 			linkedRequirementIDs[requirementID] = struct{}{}
 		}
-	}
 
-	for _, requirement := range requirements {
-		item := BatchCreateFromRequirementsItem{
-			RequirementID: requirement.ID,
-			ChapterNumber: requirement.ChapterNumber,
-			Name:          requirement.Name,
-		}
-		if requirement.Status != "official" {
-			item.Outcome = BatchOutcomeSkippedNotOfficial
-			item.Message = ErrRequirementNotOfficial.Error()
-			result.Skipped++
-			result.Items = append(result.Items, item)
-			continue
-		}
-		if strings.TrimSpace(requirement.Description) == "" {
-			item.Outcome = BatchOutcomeSkippedIncomplete
-			item.Message = ErrRequirementIncomplete.Error()
-			result.Skipped++
-			result.Items = append(result.Items, item)
-			continue
-		}
-
-		if _, linked := linkedRequirementIDs[requirement.ID]; linked {
-			item.Outcome = BatchOutcomeSkippedExisting
-			item.Message = "已有关联测试项"
-			result.Skipped++
-			result.Items = append(result.Items, item)
-			continue
-		}
-
-		created, err := s.CreateTestItem(ctx, CreateTestItemInput{
-			ProjectID:     projectID,
-			RoundID:       round.ID,
-			RequirementID: requirement.ID,
-		})
+		lookups, err := loadItemCreateLookups(tx, projectID, round, requirements)
 		if err != nil {
-			switch {
-			case errors.Is(err, ErrRequirementIncomplete):
-				item.Outcome = BatchOutcomeSkippedIncomplete
-				item.Message = err.Error()
-				result.Skipped++
-			case errors.Is(err, ErrRequirementNotOfficial):
-				item.Outcome = BatchOutcomeSkippedNotOfficial
-				item.Message = err.Error()
-				result.Skipped++
-			default:
-				item.Outcome = BatchOutcomeFailed
-				item.Message = err.Error()
-				result.Failed++
-			}
-			result.Items = append(result.Items, item)
-			continue
+			return err
 		}
-		item.Outcome = BatchOutcomeCreated
-		item.TestItemID = created.ID
-		item.TestItemIdentifier = created.Identifier
-		result.Created++
-		result.Items = append(result.Items, item)
+
+		for _, requirement := range requirements {
+			item := BatchCreateFromRequirementsItem{
+				RequirementID: requirement.ID,
+				ChapterNumber: requirement.ChapterNumber,
+				Name:          requirement.Name,
+			}
+			if requirement.Status != "official" {
+				item.Outcome = BatchOutcomeSkippedNotOfficial
+				item.Message = ErrRequirementNotOfficial.Error()
+				result.Skipped++
+				result.Items = append(result.Items, item)
+				continue
+			}
+			if strings.TrimSpace(requirement.Description) == "" {
+				item.Outcome = BatchOutcomeSkippedIncomplete
+				item.Message = ErrRequirementIncomplete.Error()
+				result.Skipped++
+				result.Items = append(result.Items, item)
+				continue
+			}
+
+			if _, linked := linkedRequirementIDs[requirement.ID]; linked {
+				item.Outcome = BatchOutcomeSkippedExisting
+				item.Message = "已有关联测试项"
+				result.Skipped++
+				result.Items = append(result.Items, item)
+				continue
+			}
+
+			// 每条用 SAVEPOINT 保持单条原子性：中途失败只回滚该条。
+			var created TestItem
+			createErr := tx.Transaction(func(itemTx *gorm.DB) error {
+				var innerErr error
+				created, innerErr = createTestItemTx(ctx, itemTx, CreateTestItemInput{
+					ProjectID:     projectID,
+					RoundID:       round.ID,
+					RequirementID: requirement.ID,
+				}, lookups)
+				return innerErr
+			})
+			if createErr != nil {
+				switch {
+				case errors.Is(createErr, ErrRequirementIncomplete):
+					item.Outcome = BatchOutcomeSkippedIncomplete
+					item.Message = createErr.Error()
+					result.Skipped++
+				case errors.Is(createErr, ErrRequirementNotOfficial):
+					item.Outcome = BatchOutcomeSkippedNotOfficial
+					item.Message = createErr.Error()
+					result.Skipped++
+				default:
+					item.Outcome = BatchOutcomeFailed
+					item.Message = createErr.Error()
+					result.Failed++
+				}
+				result.Items = append(result.Items, item)
+				continue
+			}
+			item.Outcome = BatchOutcomeCreated
+			item.TestItemID = created.ID
+			item.TestItemIdentifier = created.Identifier
+			result.Created++
+			result.Items = append(result.Items, item)
+		}
+		return nil
+	})
+	if err != nil {
+		return result, err
 	}
 	return result, nil
 }

@@ -132,11 +132,6 @@
   opacity: 0.85;
 }
 
-.globe-wireframe-spin {
-  transform-origin: 50% 50%;
-  animation: globe-spin 70s linear infinite;
-}
-
 .orbit-spin {
   animation: globe-spin 9s linear infinite;
 }

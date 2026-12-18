@@ -1,0 +1,61 @@
+.globe {
+  position: absolute;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: color-mix(in oklab, var(--primary) 55%, transparent);
+  perspective: 900px;
+}
+
+.globe:active {
+  cursor: grabbing;
+}
+
+.stage,
+.auto,
+.tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.auto {
+  animation: globe-spin 80s linear infinite;
+}
+
+.tilt {
+  transform: rotateX(var(--pitch, -12deg)) rotateY(var(--yaw, 0deg));
+}
+
+.ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.34;
+}
+
+.pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  height: 62%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.9);
+}
+
+/* 品牌循环自转：Animate UI 没有对应原语，手写只动 transform。 */
+@keyframes globe-spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}

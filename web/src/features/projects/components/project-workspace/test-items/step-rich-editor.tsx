@@ -47,6 +47,7 @@ import {
 } from "../requirements/body/requirement-tiptap-extensions";
 import { AssetImage } from "../requirements/body/requirement-tiptap-image";
 import contentStyles from "../requirements/body/requirement-body-content.module.css";
+import { checkFullText, visibleChecks } from "./static-dc-model";
 import styles from "./step-rich-cell.module.css";
 
 const EMPTY_DOC: RequirementBlockNode = { type: "doc", content: [{ type: "paragraph" }] };
@@ -283,8 +284,10 @@ export function StepRichEditor({
                 .then((workbench) => {
                   const fails: Array<{ sheet: string; check: StaticReviewCheck }> = [];
                   for (const sheet of workbench.state.reviewSheets as StaticReviewSheet[]) {
-                    for (const check of sheet.checks) {
-                      if (check.result === "failed") fails.push({ sheet: sheet.name, check });
+                    for (const check of visibleChecks(sheet.checks)) {
+                      if (check.result === "failed") {
+                        fails.push({ sheet: sheet.name, check });
+                      }
                     }
                   }
                   setSyncFails(fails);
@@ -353,7 +356,7 @@ export function StepRichEditor({
                   }
                 />
                 <span className="min-w-0">
-                  <strong className="block truncate">{check.title}</strong>
+                  <strong className="block truncate">{checkFullText(check)}</strong>
                   <span className="text-muted-foreground block truncate">
                     {sheet} · {check.notes || check.previousNote || "未填写错误描述"}
                   </span>
@@ -379,7 +382,7 @@ export function StepRichEditor({
                 const nodes = syncFails
                   .filter(({ check }) => syncSelected.has(check.id))
                   .flatMap(({ sheet, check }) => {
-                    const text = `【${sheet}】${check.title}：${check.notes || check.previousNote || "未通过"}`;
+                    const text = `【${sheet}】${checkFullText(check)}：${check.notes || check.previousNote || "未通过"}`;
                     const blocks: unknown[] = [
                       { type: "paragraph", content: [{ type: "text", text }] },
                     ];

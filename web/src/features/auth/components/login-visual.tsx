@@ -12,6 +12,7 @@ import { useRef } from "react";
 import { systemApi } from "@/api/system";
 import { BrandLogo } from "@/components/brand/logo";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { LoginGlobe } from "./login-globe";
 
 const WORDMARK = "ChenMeridian";
 const FLOW_STEPS = [
@@ -105,28 +106,20 @@ export function LoginVisual() {
   return (
     <div
       ref={containerRef}
-      className="bg-card border-border relative hidden overflow-hidden border-r lg:flex lg:w-[46%] lg:flex-col lg:justify-between"
+      className="bg-card border-border relative hidden border-r lg:flex lg:w-[46%] lg:flex-col lg:justify-between"
     >
-      <div
-        className="visual-glow pointer-events-none absolute -top-24 -left-24 size-96 opacity-30"
-        aria-hidden
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+        <div className="visual-glow absolute -top-24 -left-24 size-96 opacity-30" />
+        <div className="visual-glow absolute -right-20 -bottom-32 size-[28rem] opacity-25" />
+      </div>
+      {/* 地球跨出左栏、压到表单卡片下方：卡片为半透明玻璃，空白处点击可穿透旋转。 */}
+      <LoginGlobe
+        className="absolute size-[40rem]"
+        style={{
+          top: "-9rem",
+          right: "calc(0rem - (max(0px, (54vw - 30rem) / 2) + 12rem))",
+        }}
       />
-      <div
-        className="visual-glow pointer-events-none absolute -right-20 -bottom-32 size-[28rem] opacity-25"
-        aria-hidden
-      />
-      <svg
-        className="globe-wireframe globe-wireframe-spin text-primary/10 pointer-events-none absolute -top-32 -right-24 size-[34rem]"
-        viewBox="0 0 200 200"
-        fill="none"
-        aria-hidden
-      >
-        <circle cx="100" cy="100" r="88" stroke="currentColor" strokeWidth="0.75" />
-        <ellipse cx="100" cy="100" rx="56" ry="88" stroke="currentColor" strokeWidth="0.75" />
-        <ellipse cx="100" cy="100" rx="24" ry="88" stroke="currentColor" strokeWidth="0.75" />
-        <ellipse cx="100" cy="100" rx="88" ry="34" stroke="currentColor" strokeWidth="0.75" />
-        <line x1="12" y1="100" x2="188" y2="100" stroke="currentColor" strokeWidth="0.75" />
-      </svg>
 
       <div className="visual-reveal relative flex items-center gap-3 p-8 xl:p-10">
         <BrandLogo className="text-primary size-8" />

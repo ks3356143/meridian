@@ -360,6 +360,12 @@ export function useTestItemsWorkbench(project: Project, roundId: string) {
             }
           : previous,
       );
+      if (variables.payload.status !== undefined) {
+        // 状态穿透写了步骤：已打开的用例步骤表必须重新取数，否则三态显示旧值。
+        for (const caseId of variables.caseIds) {
+          void queryClient.invalidateQueries({ queryKey: ["test-cases", caseId, "steps"] });
+        }
+      }
       toast.success(`已批量更新 ${updated.length} 条用例`);
     },
     onSettled: () => void invalidateWorkbench(),

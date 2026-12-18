@@ -29,6 +29,7 @@ var (
 type StaticDocument struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
+	Code     string `json:"code"`
 	Version  string `json:"version"`
 	Category string `json:"category"`
 	Seq      int    `json:"seq"`

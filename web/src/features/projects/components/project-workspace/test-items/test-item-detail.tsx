@@ -274,6 +274,7 @@ function TestItemDetailPanelInner({
               onDuplicateSubItem={onDuplicateSubItem}
               onMoveSubItem={onMoveSubItem}
               onCreateCase={onCreateCase}
+              onOpenStaticTab={() => setActiveDetailTab(DETAIL_STATIC)}
               reportPhase={reportPhase}
             />
 

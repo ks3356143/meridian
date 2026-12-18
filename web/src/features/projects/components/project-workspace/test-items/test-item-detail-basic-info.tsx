@@ -1,4 +1,12 @@
+import { useState } from "react";
 import { Pencil, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Content as HoverCardContent,
+  Portal as HoverCardPortal,
+  Root as HoverCard,
+  Trigger as HoverCardTrigger,
+} from "@animate-ui/react/primitives/radix-ui/hover-card";
 import { Fade } from "@animate-ui/react/primitives/effects/fade";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,10 +19,15 @@ import {
 import { EmptyHint } from "@/components/shared/empty-hint";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { UpdateSubItemPayload, UpdateTestItemPayload } from "@/features/test-items/api";
+import {
+  testItemsApi,
+  type UpdateSubItemPayload,
+  type UpdateTestItemPayload,
+} from "@/features/test-items/api";
 import type { TestItemDetail, TestItemType } from "@/features/test-items/types";
 import type { ProjectPlatform } from "@/features/projects/types";
 import { EditableCell } from "./editable-cell";
+import { buildDcDescription, isDcDescriptionManaged } from "./static-dc-model";
 import { RequirementAccordion } from "./requirement-accordion";
 import { RequirementLinkPicker } from "./requirement-link-picker";
 import { SubItemCards } from "./sub-item-cards";
@@ -41,6 +54,7 @@ export function TestItemBasicInfo({
   onDuplicateSubItem,
   onMoveSubItem,
   onCreateCase,
+  onOpenStaticTab,
   reportPhase,
 }: {
   detail: TestItemDetail;
@@ -60,9 +74,21 @@ export function TestItemBasicInfo({
   onDuplicateSubItem: (id: string) => Promise<unknown>;
   onMoveSubItem: (id: string, targetIndex: number) => Promise<unknown>;
   onCreateCase: (name: string) => Promise<unknown>;
+  onOpenStaticTab: () => void;
   reportPhase: (phase: SavePhase) => void;
 }) {
   const item = detail.item;
+  // DC 的测试项描述由受审文档清单生成，这里只给一句说明和跳转；手动内容仍走可编辑单元格。
+  const dcManaged = item.typeCode === "DC" && isDcDescriptionManaged(item.description);
+  const [dcPreviewOpen, setDcPreviewOpen] = useState(false);
+  // 悬停「去受审文档」才读清单，每次打开都重取，保证预览与当前清单一致（staleTime 0：重新启用即视为过期）。
+  const dcWorkbench = useQuery({
+    queryKey: ["test-items", "static-workbench", item.id],
+    queryFn: () => testItemsApi.staticWorkbench(item.id),
+    enabled: dcManaged && dcPreviewOpen,
+    staleTime: 0,
+  });
+  const dcPreview = dcWorkbench.data ? buildDcDescription(dcWorkbench.data.state.documents) : "";
   return (
     <div id={SECTION_BASIC} className={styles.tableWrap}>
       <table className={styles.itemTable}>
@@ -263,16 +289,54 @@ export function TestItemBasicInfo({
           <tr>
             <th scope="row">测试项描述</th>
             <td colSpan={3}>
-              <EditableCell
-                value={item.description}
-                label="测试项描述"
-                multiline
-                placeholder={
-                  platform === "FPGA" ? "点击填写测试项描述" : "描述见各子项卡片（可留空）"
-                }
-                onSave={(next) => patch({ description: next })}
-                onPhase={reportPhase}
-              />
+              {dcManaged ? (
+                <div className={styles.dcDescription}>
+                  <span>依照「静态测试 → 受审文档」清单生成</span>
+                  <HoverCard
+                    open={dcPreviewOpen}
+                    onOpenChange={setDcPreviewOpen}
+                    openDelay={120}
+                    closeDelay={120}
+                  >
+                    <HoverCardTrigger asChild>
+                      <Button type="button" size="xs" variant="outline" onClick={onOpenStaticTab}>
+                        去受审文档
+                      </Button>
+                    </HoverCardTrigger>
+                    <HoverCardPortal>
+                      <HoverCardContent
+                        side="top"
+                        align="start"
+                        className={styles.dcDescriptionPreview}
+                      >
+                        {dcWorkbench.isError
+                          ? "读取受审文档失败"
+                          : dcWorkbench.isPending
+                            ? "正在读取受审文档…"
+                            : dcPreview || "受审文档清单为空"}
+                      </HoverCardContent>
+                    </HoverCardPortal>
+                  </HoverCard>
+                </div>
+              ) : (
+                <>
+                  <EditableCell
+                    value={item.description}
+                    label="测试项描述"
+                    multiline
+                    placeholder={
+                      platform === "FPGA" ? "点击填写测试项描述" : "描述见各子项卡片（可留空）"
+                    }
+                    onSave={(next) => patch({ description: next })}
+                    onPhase={reportPhase}
+                  />
+                  {item.typeCode === "DC" ? (
+                    <span className={styles.dcDescriptionHint}>
+                      当前为手动内容；清单变更后会按清单重写
+                    </span>
+                  ) : null}
+                </>
+              )}
             </td>
           </tr>
           <tr

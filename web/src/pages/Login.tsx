@@ -3,8 +3,8 @@ import { LoginForm } from "@/features/auth/components/login-form";
 import { LoginVisual } from "@/features/auth/components/login-visual";
 import { BrandLogo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/provider/theme-toggle";
-import { Card } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth-store";
+import styles from "./login.module.css";
 
 export function Component() {
   const token = useAuthStore((state) => state.token);
@@ -18,7 +18,7 @@ export function Component() {
   return (
     <main className="bg-background flex min-h-svh flex-col lg:flex-row">
       <LoginVisual />
-      <section className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-12">
+      <section className="pointer-events-none relative flex flex-1 items-center justify-center overflow-hidden px-4 py-12">
         <div className="login-ambient pointer-events-none absolute" aria-hidden />
         <div className="absolute top-6 left-6 flex items-center gap-2.5 lg:hidden">
           <BrandLogo className="text-primary size-8 shrink-0" />
@@ -27,17 +27,17 @@ export function Component() {
             <p className="text-muted-foreground text-xs">本地测试管理工作台</p>
           </div>
         </div>
-        <div className="absolute top-6 right-6">
+        <div className="pointer-events-auto absolute top-6 right-6">
           <ThemeToggle />
         </div>
-        <div className="relative w-full max-w-[30rem]">
-          <Card className="relative overflow-hidden border border-border/70 py-0">
+        <div className="pointer-events-none relative w-full max-w-[30rem]">
+          <div className={`${styles.glassPanel} pointer-events-none py-0`}>
             <span
               className="from-primary via-info to-warning absolute inset-y-0 left-0 w-[4px] bg-gradient-to-b"
               aria-hidden
             />
             <LoginForm redirectTo={redirectTo} />
-          </Card>
+          </div>
         </div>
       </section>
     </main>

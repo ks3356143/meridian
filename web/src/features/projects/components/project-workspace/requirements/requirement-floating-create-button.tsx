@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import styles from "./requirement-floating-create-button.module.css";
 
@@ -16,18 +16,17 @@ function findScrollParent(node: HTMLElement) {
 }
 
 export function RequirementFloatingCreateButton({
-  triggerRef,
+  trigger,
   enabled,
   onClick,
 }: {
-  triggerRef: RefObject<HTMLButtonElement | null>;
+  trigger: HTMLButtonElement | null;
   enabled: boolean;
   onClick: () => void;
 }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const trigger = triggerRef.current;
     if (!trigger) return;
     let frame = 0;
     const scrollParent = findScrollParent(trigger);
@@ -52,7 +51,7 @@ export function RequirementFloatingCreateButton({
       window.removeEventListener("scroll", scheduleUpdate, { capture: true });
       window.removeEventListener("resize", scheduleUpdate);
     };
-  }, [triggerRef]);
+  }, [trigger]);
 
   const visible = show && enabled;
 
@@ -74,7 +73,6 @@ export function RequirementFloatingCreateButton({
       <span className={styles.floatingCreateLabel} aria-hidden>
         创建测试项
       </span>
-      <span className={styles.floatingCreateEdge} aria-hidden />
     </Button>
   );
 }

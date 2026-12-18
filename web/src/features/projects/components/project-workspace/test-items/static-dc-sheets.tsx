@@ -1,4 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
+import {
+  Root as Collapsible,
+  CollapsibleContent,
+} from "@animate-ui/react/primitives/radix-ui/collapsible";
 import { Fade } from "@animate-ui/react/primitives/effects/fade";
 import { AlertTriangle, ChevronDown, FileCheck2, FileText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +22,7 @@ import type {
   StaticState,
 } from "@/features/test-items/types";
 import { ConfirmAction } from "./static-shared";
-import { checkStats, isCompletenessSheet, nextResult } from "./static-dc-model";
+import { checkStats, isCompletenessSheet, nextResult, visibleChecks } from "./static-dc-model";
 import { DcCheckTable } from "./static-dc-table";
 import styles from "./static-workbench.module.css";
 import dcStyles from "./static-dc.module.css";
@@ -41,7 +45,7 @@ export interface DcSheetsContext {
   uploadEvidence: (
     sheet: StaticReviewSheet,
     check: StaticReviewCheck,
-    files: FileList | null,
+    files: FileList | File[] | null,
   ) => Promise<void>;
   onCreateIssue: (sheet: StaticReviewSheet, check: StaticReviewCheck) => void;
   update: (recipe: (draft: StaticState) => void) => void;
@@ -120,7 +124,7 @@ export function DcSheetsTab({ ctx }: { ctx: DcSheetsContext }) {
 
       <div className={dcStyles.dcSheetCards}>
         {state.reviewSheets.map((sheet) => {
-          const sheetStats = checkStats(sheet.checks);
+          const sheetStats = checkStats(visibleChecks(sheet.checks));
           const expanded = expandedSheets.has(sheet.id);
           return (
             <Fade
@@ -167,13 +171,8 @@ export function DcSheetsTab({ ctx }: { ctx: DcSheetsContext }) {
                     <ChevronDown className={dcStyles.dcSheetChevron} aria-hidden />
                   </span>
                 </button>
-                <div
-                  className={dcStyles.dcCollapse}
-                  data-expanded={expanded ? "true" : undefined}
-                  aria-hidden={!expanded}
-                  inert={!expanded}
-                >
-                  <div className={dcStyles.dcCollapseInner}>
+                <Collapsible open={expanded}>
+                  <CollapsibleContent>
                     <div className={dcStyles.dcSheetPanel}>
                       {!isCompletenessSheet(sheet.templateCode) ? (
                         <div className={dcStyles.dcTargetDoc}>
@@ -256,8 +255,8 @@ export function DcSheetsTab({ ctx }: { ctx: DcSheetsContext }) {
                         </Button>
                       </ConfirmAction>
                     </div>
-                  </div>
-                </div>
+                  </CollapsibleContent>
+                </Collapsible>
               </div>
             </Fade>
           );

@@ -280,11 +280,11 @@
 .fileTable th {
   background: color-mix(in srgb, var(--muted-foreground) 7%, var(--card));
   border: 1px solid var(--border);
-  color: var(--muted-foreground);
+  color: var(--foreground);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 600;
   padding: 0.3rem 0.38rem;
-  text-align: left;
+  text-align: center;
 }
 
 .reviewTable td,

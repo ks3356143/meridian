@@ -121,39 +121,25 @@ func (h *Handler) workspace(ctx context.Context, projectCode, roundID string) (W
 	if err != nil {
 		return WorkspaceBody{}, err
 	}
-	folders, err := h.service.ListFoldersByRound(ctx, projectID, round.ID)
-	if err != nil {
-		return WorkspaceBody{}, err
-	}
-	items, err := h.service.ListTestItemsByRound(ctx, projectID, round.ID)
-	if err != nil {
-		return WorkspaceBody{}, err
-	}
-	cases, err := h.service.ListCasesByProjectRound(ctx, projectID, round.ID)
-	if err != nil {
-		return WorkspaceBody{}, err
-	}
-	counts, err := h.service.CountItemChildrenByRound(ctx, projectID, round.ID)
-	if err != nil {
-		return WorkspaceBody{}, err
-	}
+	listRoundID := round.ID
 	if allRounds {
-		folders, err = h.service.ListFoldersByRound(ctx, projectID, "")
-		if err != nil {
-			return WorkspaceBody{}, err
-		}
-		items, err = h.service.ListTestItemsByRound(ctx, projectID, "")
-		if err != nil {
-			return WorkspaceBody{}, err
-		}
-		cases, err = h.service.ListCasesByProjectRound(ctx, projectID, "")
-		if err != nil {
-			return WorkspaceBody{}, err
-		}
-		counts, err = h.service.CountItemChildrenByRound(ctx, projectID, "")
-		if err != nil {
-			return WorkspaceBody{}, err
-		}
+		listRoundID = ""
+	}
+	folders, err := h.service.ListFoldersByRound(ctx, projectID, listRoundID)
+	if err != nil {
+		return WorkspaceBody{}, err
+	}
+	items, err := h.service.ListTestItemsByRound(ctx, projectID, listRoundID)
+	if err != nil {
+		return WorkspaceBody{}, err
+	}
+	cases, err := h.service.ListCasesByProjectRound(ctx, projectID, listRoundID)
+	if err != nil {
+		return WorkspaceBody{}, err
+	}
+	counts, err := h.service.CountItemChildrenByRound(ctx, projectID, listRoundID)
+	if err != nil {
+		return WorkspaceBody{}, err
 	}
 	cases, err = h.service.AnnotatePreviousRoundAvailability(ctx, cases)
 	if err != nil {

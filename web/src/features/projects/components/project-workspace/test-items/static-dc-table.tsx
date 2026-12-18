@@ -1,15 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { Camera, ImagePlus, Info, X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { requestBlob } from "@/api/client";
 import type { StaticReviewCheck, StaticReviewSheet } from "@/features/test-items/types";
-import { practiceTone } from "./static-dc-model";
-import { RESULT_LABEL } from "./static-dc-model";
+import { checkFullText, practiceTone } from "./static-dc-model";
+import { RESULT_LABEL, visibleChecks } from "./static-dc-model";
 import styles from "./static-workbench.module.css";
 import dcStyles from "./static-dc.module.css";
 
@@ -88,23 +87,45 @@ function AssetThumb({
   );
 }
 
-function CollapseRow({ open, children }: { open: boolean; children: ReactNode }) {
+function PracticeCell({ check }: { check: StaticReviewCheck }) {
+  const tone = practiceTone(check);
+  const glyph = tone === "both" ? <Info aria-hidden /> : tone === "good" ? "✓" : "✗";
+  if (tone === "empty") {
+    return (
+      <button type="button" className={dcStyles.dcPracticeTrigger} data-tone={tone} disabled>
+        —
+      </button>
+    );
+  }
   return (
-    <tr
-      className={dcStyles.dcCollapseRow}
-      data-expanded={open ? "true" : undefined}
-      aria-hidden={!open}
-    >
-      <td colSpan={7}>
-        <div
-          className={dcStyles.dcCollapse}
-          data-expanded={open ? "true" : undefined}
-          inert={!open}
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={dcStyles.dcPracticeTrigger}
+          data-tone={tone}
+          aria-label={`${check.title}：查看参考做法`}
         >
-          <div className={dcStyles.dcCollapseInner}>{children}</div>
+          {glyph}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className={dcStyles.dcPracticePopover}>
+        <div className={dcStyles.dcPracticeGrid}>
+          {check.goodPractice?.trim() ? (
+            <div className={dcStyles.dcPracticeCard} data-tone="good">
+              <span>推荐做法</span>
+              <div dangerouslySetInnerHTML={{ __html: check.goodPractice }} />
+            </div>
+          ) : null}
+          {check.badPractice?.trim() ? (
+            <div className={dcStyles.dcPracticeCard} data-tone="bad">
+              <span>不推荐做法</span>
+              <div dangerouslySetInnerHTML={{ __html: check.badPractice }} />
+            </div>
+          ) : null}
         </div>
-      </td>
-    </tr>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -124,21 +145,11 @@ export function DcCheckTable({
   onCycle: (check: StaticReviewCheck) => void;
   onNotesChange: (check: StaticReviewCheck, value: string) => void;
   onRemoveImage: (check: StaticReviewCheck, assetId: string) => void;
-  onUpload: (check: StaticReviewCheck, files: FileList | null) => void;
+  onUpload: (check: StaticReviewCheck, files: FileList | File[] | null) => void;
   onCreateIssue: (check: StaticReviewCheck) => void;
 }) {
-  const [practiceOpen, setPracticeOpen] = useState<Set<string>>(new Set());
-  const [failOpen, setFailOpen] = useState<Set<string>>(new Set());
-  const [historyOpen, setHistoryOpen] = useState<Set<string>>(new Set());
-  const checks = onlyFails
-    ? sheet.checks.filter((check) => check.result === "failed")
-    : sheet.checks;
-  const toggle = (set: Set<string>, id: string) => {
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  };
+  const visible = visibleChecks(sheet.checks);
+  const checks = onlyFails ? visible.filter((check) => check.result === "failed") : visible;
 
   return (
     <div className={styles.tableWrap}>
@@ -151,28 +162,47 @@ export function DcCheckTable({
             <th>依据</th>
             <th>参考做法</th>
             <th>结果</th>
-            <th>备注 / 证据 / 立单</th>
+            <th>备注 / 立单</th>
           </tr>
         </thead>
         <tbody>
-          {checks.map((check) => {
-            const tone = practiceTone(check);
-            const failExpanded = failOpen.has(check.id);
-            const practiceExpanded = practiceOpen.has(check.id);
+          {checks.map((check, index) => {
+            const failed = check.result === "failed";
+            const images = check.images ?? [];
+            const fullText = checkFullText(check);
             return (
               <Fragment key={check.id}>
                 <tr data-result={check.result} data-check-id={check.id}>
                   <td className={styles.seqCell}>
-                    {check.seq}
+                    {index + 1}
                     {check.carriedFromPrevious ? (
-                      <button
-                        type="button"
-                        className={dcStyles.dcCarryBadge}
-                        title="上轮问题已解决，点击查看历史记录"
-                        onClick={() => setHistoryOpen((set) => toggle(set, check.id))}
-                      >
-                        上轮已解决
-                      </button>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className={dcStyles.dcCarryBadge}
+                            title="上轮问题已解决，点击查看历史记录"
+                          >
+                            上轮已解决
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className={dcStyles.dcHistoryPopover} align="start">
+                          <p className={dcStyles.dcPreviousNote}>
+                            上轮记录：{check.previousNote || "（无文字记录）"}
+                          </p>
+                          {(check.previousImages ?? []).length ? (
+                            <div className={dcStyles.dcImageGrid}>
+                              {(check.previousImages ?? []).map((assetId) => (
+                                <AssetThumb
+                                  key={assetId}
+                                  projectCode={projectCode}
+                                  assetId={assetId}
+                                />
+                              ))}
+                            </div>
+                          ) : null}
+                        </PopoverContent>
+                      </Popover>
                     ) : null}
                   </td>
                   <td>
@@ -180,144 +210,90 @@ export function DcCheckTable({
                   </td>
                   <td>
                     <div className={styles.checkText}>
-                      <strong>{check.title}</strong>
-                      {check.requirement && check.requirement !== check.title ? (
-                        <span>{check.requirement}</span>
-                      ) : null}
+                      {fullText !== check.title ? (
+                        <strong>{fullText}</strong>
+                      ) : (
+                        <>
+                          <strong>{check.title}</strong>
+                          {check.requirement && check.requirement !== check.title ? (
+                            <span>{check.requirement}</span>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                   </td>
                   <td className={styles.basisCell}>{check.basis || "—"}</td>
                   <td>
-                    <button
-                      type="button"
-                      className={dcStyles.dcPracticeTrigger}
-                      data-tone={tone}
-                      disabled={tone === "empty"}
-                      aria-expanded={practiceExpanded}
-                      onClick={() => setPracticeOpen((set) => toggle(set, check.id))}
-                    >
-                      {tone === "both" ? (
-                        <Info aria-hidden />
-                      ) : tone === "empty" ? (
-                        "—"
-                      ) : tone === "good" ? (
-                        "✓"
-                      ) : (
-                        "✗"
-                      )}
-                    </button>
+                    <PracticeCell check={check} />
                   </td>
                   <td>
                     <button
                       type="button"
                       className={styles.resultButton}
                       data-result={check.result}
-                      aria-label={`${check.title}：${RESULT_LABEL[check.result] || "通过"}，点击切换`}
+                      aria-label={`${fullText}：${RESULT_LABEL[check.result] || "通过"}，点击切换`}
                       onClick={() => onCycle(check)}
                     >
                       {RESULT_LABEL[check.result] || "通过"}
                     </button>
                   </td>
                   <td>
-                    <div className={dcStyles.dcRowActions}>
+                    {failed ? (
+                      <Button type="button" size="xs" onClick={() => onCreateIssue(check)}>
+                        立问题单
+                      </Button>
+                    ) : (
                       <Input
                         value={check.notes}
                         className={styles.inlineInput}
                         placeholder="备注"
-                        aria-label={`${check.title}备注`}
+                        aria-label={`${fullText}备注`}
                         onChange={(event) => onNotesChange(check, event.target.value)}
                       />
-                      {check.result === "failed" ? (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          onClick={() => setFailOpen((set) => toggle(set, check.id))}
-                        >
-                          <Camera aria-hidden />
-                          证据 / 立单
-                        </Button>
-                      ) : null}
-                    </div>
+                    )}
                   </td>
                 </tr>
-                <CollapseRow open={historyOpen.has(check.id) && Boolean(check.carriedFromPrevious)}>
-                  <p className={dcStyles.dcPreviousNote}>
-                    上轮记录：{check.previousNote || "（无文字记录）"}
-                  </p>
-                  {(check.previousImages ?? []).length ? (
-                    <div className={dcStyles.dcImageGrid}>
-                      {(check.previousImages ?? []).map((assetId) => (
-                        <AssetThumb key={assetId} projectCode={projectCode} assetId={assetId} />
-                      ))}
-                    </div>
-                  ) : null}
-                </CollapseRow>
-                <CollapseRow open={practiceExpanded}>
-                  <div className={dcStyles.dcPracticeGrid}>
-                    {check.goodPractice?.trim() ? (
-                      <div className={dcStyles.dcPracticeCard} data-tone="good">
-                        <span>推荐做法</span>
-                        <div dangerouslySetInnerHTML={{ __html: check.goodPractice }} />
-                      </div>
-                    ) : null}
-                    {check.badPractice?.trim() ? (
-                      <div className={dcStyles.dcPracticeCard} data-tone="bad">
-                        <span>不推荐做法</span>
-                        <div dangerouslySetInnerHTML={{ __html: check.badPractice }} />
-                      </div>
-                    ) : null}
-                  </div>
-                </CollapseRow>
-                <CollapseRow open={failExpanded && check.result === "failed"}>
-                  {check.carriedFromPrevious && check.previousNote ? (
-                    <p className={dcStyles.dcPreviousNote}>上轮问题：{check.previousNote}</p>
-                  ) : null}
-                  <Field>
-                    <FieldLabel htmlFor={`notes-${check.id}`}>错误描述</FieldLabel>
-                    <Textarea
-                      id={`notes-${check.id}`}
-                      value={check.notes}
-                      rows={3}
-                      placeholder="写清楚不符合点与位置，立单会带上这段描述"
-                      onChange={(event) => onNotesChange(check, event.target.value)}
-                    />
-                  </Field>
-                  <div className={dcStyles.dcEvidence}>
-                    <span>截图证据（{(check.images ?? []).length}/9）</span>
-                    <div className={dcStyles.dcImageGrid}>
-                      {(check.images ?? []).map((assetId) => (
-                        <AssetThumb
-                          key={assetId}
-                          projectCode={projectCode}
-                          assetId={assetId}
-                          onRemove={() => onRemoveImage(check, assetId)}
+                {failed ? (
+                  <tr className={dcStyles.dcFailRow}>
+                    <td colSpan={7}>
+                      <div className={dcStyles.dcFailPanel}>
+                        {check.carriedFromPrevious && check.previousNote ? (
+                          <p className={dcStyles.dcPreviousNote}>上轮问题：{check.previousNote}</p>
+                        ) : null}
+                        <Textarea
+                          className={dcStyles.dcFailNotes}
+                          value={check.notes}
+                          minRows={3}
+                          maxRows={10}
+                          placeholder="错误描述（必填）：写清楚不符合点与位置；截图直接粘贴到这里"
+                          aria-label={`${fullText}错误描述`}
+                          onChange={(event) => onNotesChange(check, event.target.value)}
+                          onPaste={(event) => {
+                            const files = [...event.clipboardData.files].filter((file) =>
+                              file.type.startsWith("image/"),
+                            );
+                            if (files.length === 0) return;
+                            event.preventDefault();
+                            onUpload(check, files);
+                          }}
                         />
-                      ))}
-                      {(check.images ?? []).length < 9 ? (
-                        <label className={dcStyles.dcImageAdd}>
-                          <ImagePlus aria-hidden />
-                          <span>上传截图</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            hidden
-                            onChange={(event) => {
-                              onUpload(check, event.target.files);
-                              event.target.value = "";
-                            }}
-                          />
-                        </label>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className={styles.inlineActions}>
-                    <Button type="button" size="xs" onClick={() => onCreateIssue(check)}>
-                      立问题单
-                    </Button>
-                  </div>
-                </CollapseRow>
+                        {images.length > 0 ? (
+                          <div className={dcStyles.dcEvidenceRow}>
+                            {images.map((assetId) => (
+                              <div key={assetId} className={dcStyles.dcThumbSmall}>
+                                <AssetThumb
+                                  projectCode={projectCode}
+                                  assetId={assetId}
+                                  onRemove={() => onRemoveImage(check, assetId)}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ) : null}
               </Fragment>
             );
           })}

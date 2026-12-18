@@ -21,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { issuesApi } from "@/features/test-items/api";
 import type { Issue, StaticReviewCheck, StaticReviewSheet } from "@/features/test-items/types";
+import { checkFullText } from "./static-dc-model";
 
 export function IssueCreateDialog({
   open,
@@ -39,7 +40,7 @@ export function IssueCreateDialog({
   onClose: () => void;
   onCreated: (issue: Issue) => void;
 }) {
-  const [title, setTitle] = useState(check.title);
+  const [title, setTitle] = useState(checkFullText(check));
   const [description, setDescription] = useState(check.notes);
   const [level, setLevel] = useState("一般");
   const [submitting, setSubmitting] = useState(false);
@@ -75,7 +76,7 @@ export function IssueCreateDialog({
         <DialogHeader>
           <DialogTitle>立问题单</DialogTitle>
           <DialogDescription>
-            来源：{sheet.name} · {check.title}
+            来源：{sheet.name} · {checkFullText(check)}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">

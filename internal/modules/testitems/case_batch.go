@@ -30,6 +30,8 @@ type BatchAssignCasesInput struct {
 }
 
 // BatchAssignCases 在同一测试项内批量设置测试人员、执行状态和执行日期。
+// 状态同时穿透写到步骤（passed→pass、failed→fail、pending→none），与步骤重算结果一致，
+// 后续步骤改动不会再把批量设的状态冲掉；没有步骤的用例仍直接写用例状态。
 func (s *Service) BatchAssignCases(ctx context.Context, testItemID string, input BatchAssignCasesInput) ([]Case, error) {
 	ids := make([]string, 0, len(input.CaseIDs))
 	seen := make(map[string]struct{}, len(input.CaseIDs))
@@ -52,12 +54,14 @@ func (s *Service) BatchAssignCases(ctx context.Context, testItemID string, input
 	if input.TesterID != nil {
 		updates["tester_id"] = emptyToNil(*input.TesterID)
 	}
+	stepPassed := ""
 	if input.Status != nil {
 		status := strings.TrimSpace(*input.Status)
 		if status != "pending" && status != "passed" && status != "failed" {
 			return nil, ErrInvalidCaseStatus
 		}
 		updates["status"] = status
+		stepPassed = map[string]string{"passed": "pass", "failed": "fail", "pending": "none"}[status]
 	}
 	if input.ExecDate != nil {
 		raw := strings.TrimSpace(*input.ExecDate)
@@ -93,6 +97,13 @@ func (s *Service) BatchAssignCases(ctx context.Context, testItemID string, input
 			Where("test_item_id = ? AND id IN ?", testItemID, ids).
 			Updates(updates).Error; err != nil {
 			return fmt.Errorf("批量更新用例失败: %w", err)
+		}
+		if stepPassed != "" {
+			if err := tx.Model(&CaseStep{}).
+				Where("test_case_id IN ?", ids).
+				Updates(map[string]any{"passed": stepPassed, "updated_at": time.Now()}).Error; err != nil {
+				return fmt.Errorf("批量更新步骤状态失败: %w", err)
+			}
 		}
 		return tx.Where("id IN ?", ids).Order("sort_order asc, created_at asc").Find(&updated).Error
 	})

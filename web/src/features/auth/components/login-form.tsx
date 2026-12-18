@@ -79,7 +79,7 @@ export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
       onSubmit={handleSubmit}
       noValidate
       aria-busy={submitting}
-      className="flex flex-1 flex-col justify-center gap-7 p-6 sm:p-8"
+      className={`flex flex-1 flex-col justify-center gap-7 p-6 sm:p-8 ${styles.passThrough}`}
     >
       <div className="login-reveal">
         <p className="text-foreground/60 font-mono text-xs tracking-[0.18em] uppercase">

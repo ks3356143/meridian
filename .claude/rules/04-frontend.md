@@ -24,20 +24,16 @@
 - 新写代码前先看目标文件当前行数，预计会超标就**先拆再加**，不要写完再返工。
 - 例外：自动生成的代码、迁移 SQL、第三方 vendored 代码不受此限；规则文档拆分到 `.claude/rules/`，单篇仍需 ≤200 行。
 
-### 三、当前已知超标文件（待专项拆分，不阻塞日常）
+### 三、超标文件记录（2026-12-18 复核）
 
-```
-internal/modules/requirements/service.go                    1491 行
-internal/api/requirement_flow_test.go                       1511 行
-internal/modules/testitems/service_test.go                  1464 行
-web/.../requirements/requirements-tree.tsx                   1300 行
-web/.../test-items/test-items-workbench.tsx                  1266 行
-web/.../requirements/requirement-detail.tsx                  1038 行
-internal/modules/assets/service.go                           1023 行
-web/.../requirements/requirements-layout.tsx                 1017 行
-```
+已拆（只搬代码不改行为，双端全量测试通过）：2026-12-17 的 8 个历史超标文件（requirements/service.go、assets/service.go、api/requirement_flow_test.go、testitems/service_test.go、requirements-tree.tsx、test-items-workbench.tsx、requirement-detail.tsx、requirements-layout.tsx）；2026-12-18 的 `features/test-items/types.ts`（按领域拆到 `types/`）与 `testitems/service.go`（拆出 service_crud.go / service_counts.go）。拆出的文件都在阈值内。
 
-拆分排期由用户决定，不要在日常任务里顺手大改。
+仍有 28 个文件超阈值，本轮未拆；后续改动触及这些文件时按「先拆再加」处理（行数会随改动变化，以 `git ls-files '*.ts' '*.tsx' '*.go' | xargs wc -l` 复核为准）：
+- Go（7）：testitems/rounds.go 684、contentblocks/importer.go 641、testitems/static.go 591、contentblocks/nodes.go 561、testitems/steps.go 555、api/v1/testitems/routes.go 548、requirements/parser.go 535。
+- TSX（15）：assets/components/received-asset-table.tsx 656、assets/received-assets-workbench.tsx 641、requirements/requirements-candidate-workbench.tsx 599、requirements/requirement-create-dialog.tsx 588、test-items/test-items-tree.tsx 556、requirements/body/requirement-body.tsx 540、test-items/case-steps-section.tsx 499、requirements/requirements-candidate-tree.tsx 451、requirements/requirement-bulk-update-dialog.tsx 449、test-items/step-rich-editor.tsx 445、requirements/requirement-bulk-paste-dialog.tsx 431、test-items/quick-issues-panel.tsx 428、test-items/test-items-from-requirements-dialog.tsx 425、test-items/static-sa.tsx 418、round-switcher.tsx 415。
+- TS（6）：requirements/use-requirement-tree-motion.ts 691、assets/use-received-assets-workbench.ts 558、test-items/use-test-items-workbench.ts 528、features/test-items/api.ts 334、test-items/test-items-tree-model.ts 320、requirements/body/requirement-tiptap-extensions.ts 305。
+
+后续新增超标按上表阈值先拆再加。
 
 ### 四、汇报要求
 
@@ -64,6 +60,5 @@ web/.../requirements/requirements-layout.tsx                 1017 行
 1. 禁止把新增自定义视觉样式继续写入全局 CSS 大文件或散落在 TSX 长工具类里；Tailwind 只用于少量布局工具和 shadcn/Radix 既有组合，主题、变体、状态和业务视觉归 CSS Module。
 1. CSS Module 按组件职责拆分，选择器使用 camelCase 类名；跨组件第三方子元素用 `:global()`，禁止用标签选择器扩大影响面。
 1. 涉及 React 19 并发能力、渲染性能、重渲染、包体积或数据请求优化的，必须优先参考本机已安装技能 `react19-concurrent-patterns` 和 `vercel-react-best-practices`，再结合 [srs/21-前端性能优化策略.md](../../srs/21-前端性能优化策略.md) 做测量、修改和验收。Next.js、RSC 等不适用于本项目 Vite SPA 的规则只作思路参考，不得机械套用。
-1. 交互组件的动效统一走 Animate UI 原语，禁止在业务组件里手写开合或状态 keyframes；GSAP 仅作兜底（测量驱动、时间轴编排和品牌持续视觉）。边界见 [srs/07-前端体验/03-品牌与动效/01-动效原则与验收.md](../../srs/07-前端体验/03-品牌与动效/01-动效原则与验收.md)。
-1. **动效口径（2026-11-09 用户确认）**：动效是基本必要项。优先级自上而下——① Animate UI 有对应组件直接用；② 参考 Motion UI（motion.dev/ui，付费）的设计，用 Motion 免费 API 实现，禁止安装私有包或复制源码；③ 网上设计参考与 OpenDesign 参考，借鉴手法、落地仍走 ①②；④ GSAP 兜底。手写 CSS `@keyframes` 不再禁止——效果优先，先找成熟实现；确无成熟原语可用的状态反馈与装饰效果允许手写并注明。不得为参考方案引入新动画库。
+1. 动效优先级、手写边界与 GSAP 兜底范围只在 [02-engineering.md](02-engineering.md)「技术栈」写一份，完整口径见 [srs/07-前端体验/03-品牌与动效/01-动效原则与验收.md](../../srs/07-前端体验/03-品牌与动效/01-动效原则与验收.md)；本篇不重复。
 1. 涉及列表/详情数据分层、懒加载与加载态、表格与树虚拟化、富文本正文、图片资源的，必须先读 [srs/23-数据加载与渲染性能.md](../../srs/23-数据加载与渲染性能.md)；模块实施记录可查，但契约以该全局文件为准。

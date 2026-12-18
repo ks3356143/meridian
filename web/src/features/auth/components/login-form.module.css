@@ -3,6 +3,15 @@
   height: 2.75rem;
 }
 
+/* 卡片是半透明玻璃：空白区域把点击让给下层地球，只有控件与文字保持可交互。 */
+.passThrough {
+  pointer-events: none;
+}
+
+.passThrough :where(input, button, label, a, p, h1, h2, h3, span, [role="alert"]) {
+  pointer-events: auto;
+}
+
 .touchButton {
   min-height: 0;
   height: 2.75rem;

@@ -140,7 +140,7 @@ export function ProjectWorkspaceLayout({
   const showRoundSwitcher = ["test-items", "rounds", "issues", "documents"].includes(
     workspaceSegment,
   );
-  const allowAllRounds = workspaceSegment === "test-items";
+  const allowAllRounds = workspaceSegment === "test-items" || workspaceSegment === "issues";
   const roundSelection = useRoundSelection(project.id, showRoundSwitcher, allowAllRounds);
   // 浏览器前进/后退是 POP 导航，不能复用点击导航的一次性加载遮罩；
   // 否则快速后退会在目标路径命中旧 fromPath，页面永久停在加载态。

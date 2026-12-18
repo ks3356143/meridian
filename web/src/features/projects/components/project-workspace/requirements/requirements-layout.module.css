@@ -128,6 +128,11 @@
   min-width: 0;
 }
 
+/* 待确认需求右栏：与已确认需求右栏一致，左侧补 0.75rem 对齐路由右侧滚动条槽位。 */
+.rightPanePad {
+  padding-left: 0.75rem;
+}
+
 .rightPane {
   display: grid;
   flex: 1 1 auto;
@@ -136,6 +141,8 @@
   height: 100%;
   min-height: 0;
   min-width: 0;
+  /* 右侧是工作区路由常驻的滚动条槽位（实测 12px），左侧补同宽留白保持对称。 */
+  padding-left: 0.75rem;
 }
 
 .detailShell {
@@ -179,5 +186,6 @@
     gap: 0.7rem;
     grid-template-rows: auto auto;
     height: auto;
+    padding-left: 0;
   }
 }

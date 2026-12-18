@@ -51,8 +51,15 @@ func caseIdentifier(typeCode string, itemSuffix string, seq int) string {
 
 // uniqueItemSuffix 生成同一轮次内唯一的后缀；冲突时保留前 3 位并逐位替换尾字符。
 func uniqueItemSuffix(tx *gorm.DB, projectID, roundID, typeCode, name string) (string, bool, error) {
+	return allocateItemSuffix(name, func(candidate string) (bool, error) {
+		return itemSuffixFree(tx, projectID, roundID, typeCode, candidate)
+	})
+}
+
+// allocateItemSuffix 按名称种子分配空闲后缀；isFree 判断候选是否可用（批量创建用内存集合）。
+func allocateItemSuffix(name string, isFree func(candidate string) (bool, error)) (string, bool, error) {
 	seed := SuffixSeed(name)
-	free, err := itemSuffixFree(tx, projectID, roundID, typeCode, seed)
+	free, err := isFree(seed)
 	if err != nil {
 		return "", false, err
 	}
@@ -69,7 +76,7 @@ func uniqueItemSuffix(tx *gorm.DB, projectID, roundID, typeCode, name string) (s
 	}
 	for _, ch := range identifierAlphabet {
 		candidate := base + string(ch)
-		free, err := itemSuffixFree(tx, projectID, roundID, typeCode, candidate)
+		free, err := isFree(candidate)
 		if err != nil {
 			return "", false, err
 		}

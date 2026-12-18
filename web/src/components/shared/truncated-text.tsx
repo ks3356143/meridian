@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import {
   Content as HoverCardContent,
@@ -56,14 +56,21 @@ export function TruncatedText({
     setOpen(true);
   };
 
-  const hideTooltip = () => {
+  const hideTooltip = useCallback(() => {
     setOpen(false);
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = window.setTimeout(() => {
       setTruncated(false);
       closeTimerRef.current = null;
     }, 140);
-  };
+  }, []);
+
+  // 滚动时内容会从静止的指针下方移走，浏览器不会补发 pointerleave，悬停卡片会滞留。
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("scroll", hideTooltip, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", hideTooltip, { capture: true });
+  }, [open, hideTooltip]);
 
   const label = (
     <span
