@@ -26,10 +26,10 @@
 
 ### 三、超标文件记录（2026-12-18 复核）
 
-已拆（只搬代码不改行为，双端全量测试通过）：2026-12-17 的 8 个历史超标文件（requirements/service.go、assets/service.go、api/requirement_flow_test.go、testitems/service_test.go、requirements-tree.tsx、test-items-workbench.tsx、requirement-detail.tsx、requirements-layout.tsx）；2026-12-18 的 `features/test-items/types.ts`（按领域拆到 `types/`）与 `testitems/service.go`（拆出 service_crud.go / service_counts.go）。拆出的文件都在阈值内。
+已拆（只搬代码不改行为，双端全量测试通过）：2026-12-17 的 8 个历史超标文件（requirements/service.go、assets/service.go、api/requirement_flow_test.go、testitems/service_test.go、requirements-tree.tsx、test-items-workbench.tsx、requirement-detail.tsx、requirements-layout.tsx）；2026-12-18 的 `features/test-items/types.ts`（按领域拆到 `types/`）、`testitems/service.go`（拆出 service_crud.go / service_counts.go）与 `contentblocks/nodes.go`（文本提取与属性读取拆出 nodes_text.go，566 → 478 行）。拆出的文件都在阈值内。
 
-仍有 28 个文件超阈值，本轮未拆；后续改动触及这些文件时按「先拆再加」处理（行数会随改动变化，以 `git ls-files '*.ts' '*.tsx' '*.go' | xargs wc -l` 复核为准）：
-- Go（7）：testitems/rounds.go 684、contentblocks/importer.go 641、testitems/static.go 591、contentblocks/nodes.go 561、testitems/steps.go 555、api/v1/testitems/routes.go 548、requirements/parser.go 535。
+仍有 27 个文件超阈值，本轮未拆；后续改动触及这些文件时按「先拆再加」处理（行数会随改动变化，以 `git ls-files '*.ts' '*.tsx' '*.go' | xargs wc -l` 复核为准）：
+- Go（6）：testitems/rounds.go 684、contentblocks/importer.go 641、testitems/static.go 591、testitems/steps.go 555、api/v1/testitems/routes.go 548、requirements/parser.go 535。
 - TSX（15）：assets/components/received-asset-table.tsx 656、assets/received-assets-workbench.tsx 641、requirements/requirements-candidate-workbench.tsx 599、requirements/requirement-create-dialog.tsx 588、test-items/test-items-tree.tsx 556、requirements/body/requirement-body.tsx 540、test-items/case-steps-section.tsx 499、requirements/requirements-candidate-tree.tsx 451、requirements/requirement-bulk-update-dialog.tsx 449、test-items/step-rich-editor.tsx 445、requirements/requirement-bulk-paste-dialog.tsx 431、test-items/quick-issues-panel.tsx 428、test-items/test-items-from-requirements-dialog.tsx 425、test-items/static-sa.tsx 418、round-switcher.tsx 415。
 - TS（6）：requirements/use-requirement-tree-motion.ts 691、assets/use-received-assets-workbench.ts 558、test-items/use-test-items-workbench.ts 528、features/test-items/api.ts 334、test-items/test-items-tree-model.ts 320、requirements/body/requirement-tiptap-extensions.ts 305。
 
