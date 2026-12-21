@@ -1,7 +1,14 @@
 .panel {
   background: color-mix(in srgb, var(--warning) 3%, var(--card));
   border-bottom: 1px solid var(--border);
-  padding: 0.7rem 0.8rem;
+  padding: 0.42rem 0.8rem;
+}
+
+/* 头部占满整行（记问题按钮贴最右）；草稿列表与状态行收窄在 32rem 内，避免长文本横跨整屏。 */
+.list,
+.state,
+.errorState {
+  max-width: 32rem;
 }
 
 .header {
@@ -11,29 +18,35 @@
   justify-content: space-between;
 }
 
-.heading,
-.heading > span:last-child {
-  display: flex;
-  gap: 0.55rem;
-}
-
 .heading {
   align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: default;
+  display: flex;
+  font: inherit;
+  gap: 0.45rem;
   min-width: 0;
+  padding: 0;
+  text-align: left;
 }
 
-.heading > span:last-child {
-  flex-direction: column;
-  gap: 0.08rem;
+.heading:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 42%, transparent);
+  outline: none;
 }
 
+/* 行高收紧到 1.3：Chromium 的 ::selection 底色按行盒绘制，收紧后选区贴合字形、上下留白对称。 */
 .heading strong {
   font-size: 0.78rem;
+  line-height: 1.3;
 }
 
 .heading small {
   color: var(--muted-foreground);
   font-size: 0.6875rem;
+  line-height: 1.3;
 }
 
 .headingIcon {
@@ -56,7 +69,7 @@
 .list {
   display: grid;
   gap: 0.45rem;
-  margin-top: 0.65rem;
+  margin-top: 0.45rem;
 }
 
 .note {
@@ -151,29 +164,19 @@
 }
 
 .state,
-.errorState,
-.emptyState {
+.errorState {
   align-items: center;
   color: var(--muted-foreground);
   display: flex;
   font-size: 0.68rem;
   gap: 0.45rem;
-  justify-content: center;
-  min-height: 3rem;
+  justify-content: flex-start;
+  margin-top: 0.4rem;
+  min-height: 1.5rem;
 }
 
 .errorState {
   color: var(--destructive);
-}
-
-.emptyState {
-  justify-content: flex-start;
-  padding: 0.6rem 0.2rem 0.1rem;
-}
-
-.emptyState svg {
-  height: 0.85rem;
-  width: 0.85rem;
 }
 
 .dialog {

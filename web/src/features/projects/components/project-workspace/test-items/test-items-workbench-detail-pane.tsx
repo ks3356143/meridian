@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { motion, prefersReducedMotion } from "@/lib/motion";
 import { QueryError, QueryLoading } from "@/components/shared/query-state";
 import type {
   BatchAssignCasesPayload,
@@ -60,6 +62,37 @@ type TestItemsWorkbenchDetailPaneProps = {
   onOpenSearchHit: (hit: TestCaseSearchHit) => void;
 };
 
+/**
+ * 右侧面板按实体（测试项 / 用例）切换时的入场：强淡入 + 轻微缩放。
+ * 只动 opacity / transform，小于 1 的缩放不产生滚动溢出，也不移动内部滚动容器；
+ * 纯 0.55→1 的淡入在内容密集的详情页上几乎不可感知（2026-12-21 用户反馈），所以提高对比并加缩放。
+ */
+function PaneSwitch({
+  className,
+  stale,
+  busy,
+  children,
+}: {
+  className?: string;
+  stale?: boolean;
+  busy?: boolean;
+  children: ReactNode;
+}) {
+  const reduced = prefersReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      data-stale={stale ? "true" : undefined}
+      aria-busy={busy || undefined}
+      initial={reduced ? false : { opacity: 0.18, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 export function TestItemsWorkbenchDetailPane({
   projectId,
   platform,
@@ -102,10 +135,9 @@ export function TestItemsWorkbenchDetailPane({
   return (
     <div className={styles.detailPane}>
       {activeCase && activeCaseItem ? (
-        <div className={styles.detailAnimated}>
-          {/* 切换用例重建面板：撤销栈与内部编辑态必须跟着实体清空。 */}
+        // 切实体整面板重挂：撤销栈与内部编辑态必须跟着用例清空，入场按页面级 Fade 口径淡入。
+        <PaneSwitch key={activeCase.id} className={styles.detailAnimated}>
           <TestCasePanel
-            key={activeCase.id}
             item={activeCaseItem}
             caseRecord={activeCase}
             requirements={caseRequirements}
@@ -118,7 +150,7 @@ export function TestItemsWorkbenchDetailPane({
             onCaseChanged={onCaseChanged}
             focusStep={stepFocus}
           />
-        </div>
+        </PaneSwitch>
       ) : workspace.allRounds ? (
         <div className={styles.detailEmpty}>
           <p className={styles.emptyTitle}>全部轮次为只读聚合</p>
@@ -143,15 +175,15 @@ export function TestItemsWorkbenchDetailPane({
           onRetry={onDetailRetry}
         />
       ) : (
-        // 占位数据（placeholderData）期间面板不可交互：避免把上一项的字段写到刚选中的测试项上。
-        <div
+        // 切项整面板重挂并播放入场；占位数据（placeholderData）期间面板不可交互：
+        // 避免把上一项的字段写到刚选中的测试项上。
+        <PaneSwitch
+          key={detail.item.id}
           className={styles.detailAnimated}
-          data-stale={detailStale ? "true" : undefined}
-          aria-busy={detailStale || undefined}
+          stale={detailStale}
+          busy={detailStale}
         >
           <TestItemDetailPanel
-            // 切项直接重建面板，筛选与勾选无需再在 effect 里重置。
-            key={detail.item.id}
             detail={detail}
             type={activeTypes.find((type) => type.code === detail.item.typeCode)}
             round={workspace.round}
@@ -176,7 +208,7 @@ export function TestItemsWorkbenchDetailPane({
             onBatchAssign={onBatchAssign}
             onOpenSearchHit={onOpenSearchHit}
           />
-        </div>
+        </PaneSwitch>
       )}
     </div>
   );

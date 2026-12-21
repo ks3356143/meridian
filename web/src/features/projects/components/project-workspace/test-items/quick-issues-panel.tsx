@@ -1,14 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Camera,
-  ImageOff,
-  ImagePlus,
-  MessageSquarePlus,
-  Pencil,
-  Trash2,
-  UserRound,
-} from "lucide-react";
+import { ImageOff, ImagePlus, MessageSquarePlus, Pencil, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -31,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { quickIssuesApi } from "@/features/quick-issues/api";
 import type { QuickIssueNote } from "@/features/quick-issues/types";
 import type { RequirementBlockNode } from "@/features/requirements/types";
@@ -82,19 +75,29 @@ export function QuickIssuesPanel({
     <>
       <section className={styles.panel} aria-label="快捷问题草稿">
         <header className={styles.header}>
-          <div className={styles.heading}>
-            <span className={styles.headingIcon} aria-hidden>
-              <MessageSquarePlus />
-            </span>
-            <span>
-              <strong>问题草稿</strong>
-              <small>{notes.length > 0 ? `${notes.length} 条待整理` : "随手记，后续再整理"}</small>
-            </span>
-          </div>
+          {/* 单行紧凑条：说明文案收进 hover/focus 提示，空态不再常驻第二行（2026-12-21 用户反馈高度占太多）。 */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" className={styles.heading}>
+                <span className={styles.headingIcon} aria-hidden>
+                  <MessageSquarePlus />
+                </span>
+                <strong>问题草稿</strong>
+                <small>
+                  {notes.length > 0 ? `${notes.length} 条待整理` : "随手记，后续再整理"}
+                </small>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {notes.length > 0
+                ? `共 ${notes.length} 条待整理草稿；点击「记问题」继续随手记一句话或附一张截图。`
+                : "还没有问题草稿。执行中可随手记一句话，并附一张截图。"}
+            </TooltipContent>
+          </Tooltip>
           <Button
             type="button"
             size="xs"
-            variant="outline"
+            variant="default"
             onClick={() => onRequest({ nonce: Date.now() })}
           >
             <MessageSquarePlus aria-hidden />
@@ -111,12 +114,7 @@ export function QuickIssuesPanel({
               重试
             </Button>
           </div>
-        ) : notes.length === 0 ? (
-          <div className={styles.emptyState}>
-            <Camera aria-hidden />
-            <span>还没有问题草稿。执行中可随手记一句话，并附一张截图。</span>
-          </div>
-        ) : (
+        ) : notes.length === 0 ? null : (
           <div className={styles.list}>
             {notes.map((note) => (
               <article key={note.id} className={styles.note} data-own={note.canEdit || undefined}>

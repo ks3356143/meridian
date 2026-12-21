@@ -477,48 +477,14 @@
   padding: 0.2rem 0.65rem;
 }
 
-.quickChipGroup {
-  display: inline-flex;
-  gap: 0.3rem;
-}
-
-.quickChip {
-  border-color: color-mix(in srgb, var(--border) 90%, transparent);
-  font-weight: 620;
-  transition:
-    background-color 0.16s var(--ease-out-strong),
-    border-color 0.16s var(--ease-out-strong),
-    box-shadow 0.16s var(--ease-out-strong),
-    color 0.16s var(--ease-out-strong);
-}
-
-.quickChip:hover {
-  background: color-mix(in srgb, var(--primary) 5%, transparent);
-  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 8%, transparent);
-  color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
-}
-
-.quickChip:focus-visible,
 .treeActionButton:focus-visible {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 42%, transparent);
   outline: none;
 }
 
-.quickChip[data-state="on"] {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--primary) 13%, transparent),
-    color-mix(in srgb, var(--primary) 6%, transparent)
-  );
-  border-color: color-mix(in srgb, var(--primary) 44%, transparent);
-  box-shadow: 0 0 14px -9px color-mix(in srgb, var(--primary) 88%, transparent);
-  color: color-mix(in srgb, var(--primary) 90%, var(--foreground));
-}
-
 .quickChipCount {
   font-variant-numeric: tabular-nums;
-  opacity: 0.75;
+  opacity: 0.78;
   padding-left: 0.18rem;
 }
 

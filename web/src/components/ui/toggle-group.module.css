@@ -1,0 +1,59 @@
+/* 分段切换表面：与 Tabs default 变体同一套 token——外框负责结构，选项 active 才铺主色浅底。 */
+
+.root {
+  align-items: center;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: var(--elevation-1);
+  display: inline-flex;
+  gap: 0.125rem;
+  padding: 0.125rem;
+}
+
+.item {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  color: color-mix(in srgb, var(--foreground) 68%, transparent);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.72rem;
+  font-weight: 620;
+  gap: 0.15rem;
+  height: 1.55rem;
+  padding-inline: 0.5rem;
+  position: relative;
+  transition:
+    background-color 0.18s var(--ease-out-strong),
+    border-color 0.18s var(--ease-out-strong),
+    box-shadow 0.18s var(--ease-out-strong),
+    color 0.18s var(--ease-out-strong);
+  white-space: nowrap;
+}
+
+.item:hover {
+  background: var(--interactive-surface);
+  color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+}
+
+.item:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 42%, transparent);
+  outline: none;
+  z-index: 1;
+}
+
+.item[data-state="on"] {
+  background: var(--interactive-surface-strong);
+  border-color: var(--interactive-border);
+  box-shadow: 0 0 12px -8px color-mix(in srgb, var(--primary) 80%, transparent);
+  color: var(--primary-ink);
+}
+
+.item[data-state="on"]:hover {
+  background: color-mix(in srgb, var(--primary) 17%, var(--card));
+}
+
+.item:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

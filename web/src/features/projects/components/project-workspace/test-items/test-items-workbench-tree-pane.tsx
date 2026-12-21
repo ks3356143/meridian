@@ -14,12 +14,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  Item as ToggleGroupItem,
-  Root as ToggleGroupRoot,
-} from "@animate-ui/react/primitives/radix-ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { TestItemsWorkspace } from "@/features/test-items/types";
 import {
@@ -199,25 +196,22 @@ export function TestItemsWorkbenchTreePane({
         </div>
       </div>
       <div className={styles.filterRow}>
-        <ToggleGroupRoot
+        <ToggleGroup
           type="single"
           value={quickFilter}
           onValueChange={(value) => {
             if (value) onQuickFilterChange(value as TestItemsQuickFilter);
           }}
           aria-label="测试项快捷筛选"
-          className={styles.quickChipGroup}
         >
-          <ToggleGroupItem value="all" className={styles.quickChip}>
-            全部
-          </ToggleGroupItem>
-          <ToggleGroupItem value="incomplete" className={styles.quickChip}>
+          <ToggleGroupItem value="all">全部</ToggleGroupItem>
+          <ToggleGroupItem value="incomplete">
             未完善<span className={styles.quickChipCount}>{quickCounts.incomplete}</span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="failed" className={styles.quickChip}>
+          <ToggleGroupItem value="failed">
             有失败<span className={styles.quickChipCount}>{quickCounts.failed}</span>
           </ToggleGroupItem>
-        </ToggleGroupRoot>
+        </ToggleGroup>
         <div className={styles.treeActions}>
           <Tooltip>
             <TooltipTrigger asChild>

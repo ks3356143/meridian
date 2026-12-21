@@ -28,7 +28,6 @@ import {
 import { TestItemDetailHero } from "./test-item-detail-hero";
 import { TestItemSectionNav, type TestItemSaveState } from "./test-item-detail-section-nav";
 import { useTestItemSectionNavigation } from "./use-test-item-section-navigation";
-import { usePanelSwitchMotion } from "./use-panel-switch-motion";
 import styles from "./test-item-detail.module.css";
 
 function TestItemDetailPanelInner({
@@ -144,10 +143,6 @@ function TestItemDetailPanelInner({
     detail?.closest<HTMLElement>("main.workspace-route")?.scrollTo({ top: 0 });
   }, [item.id, activeDetailTab]);
 
-  // 只动画滚动容器里的内容，不动滚动容器本身——否则滚动条跟着位移，看起来在跳。
-  const contentRef = useRef<HTMLDivElement>(null);
-  usePanelSwitchMotion(contentRef, item.id);
-
   // 保存动作统一出口：上报 saving/saved/error，并给"保存中"一个最短展示时长（本地库几毫秒完成，转圈才看得见）。
   const withSavePhase = useCallback(
     async <T,>(action: () => Promise<T>): Promise<T> => {
@@ -224,7 +219,7 @@ function TestItemDetailPanelInner({
   });
   return (
     <div className={styles.detail} ref={scrollRef}>
-      <div ref={contentRef} className={styles.content}>
+      <div className={styles.content}>
         <Tabs
           value={activeDetailTab}
           onValueChange={setActiveDetailTab}

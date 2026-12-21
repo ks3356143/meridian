@@ -1,3 +1,20 @@
+/* 行盒 strut 度量字体：只覆盖空格（U+0020），放在 .editor 字体栈首位。
+   给行盒提供 ascent-override 112% / descent-override 20% 的度量，把选区框内文字整体下移一点（2026-12-21 用户要求）。
+   之前用 @media 限定 1.25dppx 才生效，用户实际环境未命中、看起来没变，改为所有缩放恒定生效。
+   其余字形仍由后面字体栈的 Geist（西文/数字）与微软雅黑（中文）渲染，字宽不变。
+   必须用 url() 网络字体：local() 源会被 Chromium 忽略 unicode-range，数字会被整段换成该本地字体。 */
+@font-face {
+  font-family: "Meridian Strut";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("../../../../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0020;
+  ascent-override: 112%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+}
+
 .cell {
   min-width: 0;
   position: relative;
@@ -14,13 +31,17 @@
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card) 86%, transparent) !important;
   caret-color: var(--primary);
   cursor: text;
+  font-family:
+    "Meridian Strut", "PingFang SC", "Geist Variable", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
   font-size: 0.76rem;
   line-height: 22px;
   min-height: 2.5rem;
   outline: none !important;
   overflow-wrap: anywhere;
-  /* 光学补偿：CJK 字形视觉重心偏上，顶 +1px、底 -1px 压回中心（单行 40px 不变）。 */
-  padding: 9px 0.4rem 7px;
+  /* 垂直居中：Chromium 的 ::selection 底色按行盒绘制，22px 行盒靠上下对称的 8px 内边距在 38px 内区里精确居中（上下各留 8px）；
+     字形用默认字体栈度量，在行盒内本身居中。不要加 strut/度量覆盖去挪基线（会让框内文字偏离中心）。 */
+  padding: 8px 0.4rem;
   position: relative;
   transition:
     background-color 0.16s var(--ease-out-strong),
@@ -55,7 +76,7 @@
 .editor[data-empty="true"]::before {
   color: color-mix(in srgb, var(--muted-foreground) 96%, transparent);
   content: attr(data-placeholder);
-  inset: 9px 0.4rem auto;
+  inset: 8px 0.4rem auto;
   pointer-events: none;
   position: absolute;
 }
@@ -71,8 +92,10 @@
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--info) 66%, transparent) !important;
 }
 
-.cell[data-phase="saved"] .editor {
+.cell[data-phase="saved"] .editor:not(:focus) {
   animation: savedPulse 1.3s ease-out 1;
+  /* 与缺失态同因：卡色内高光会在脉冲底色顶边压出一条白线，脉冲期间去掉。 */
+  box-shadow: none !important;
 }
 
 .spinner {
@@ -99,12 +122,10 @@
 @keyframes savedPulse {
   0% {
     background: color-mix(in srgb, var(--success) 24%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--success) 38%, transparent);
   }
 
   100% {
     background: var(--card);
-    box-shadow: 0 0 0 1px transparent;
   }
 }
 

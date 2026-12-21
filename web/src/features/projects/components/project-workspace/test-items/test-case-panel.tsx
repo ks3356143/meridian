@@ -10,7 +10,6 @@ import type {
   TestItemRecord,
   TestItemRequirementRef,
 } from "@/features/test-items/types";
-import { usePanelSwitchMotion } from "./use-panel-switch-motion";
 import type { ProjectMember } from "../../../types";
 import { CaseStepsSection } from "./case-steps-section";
 import { EditableCell, type EditableCellHandle } from "./editable-cell";
@@ -82,16 +81,13 @@ function TestCasePanelInner({
       : undefined;
   const canSwitchCase = siblingCases.length > 1 && currentCaseIndex >= 0;
 
-  // 切用例时内容入场，口径与测试项详情一致：只动画内容，不动滚动容器本体。
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   // 切用例时在绘制前回到顶部，避免"先画新用例再滚回去"的跳动（测试项详情同口径）。
+  const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const detail = scrollRef.current;
     detail?.scrollTo({ top: 0 });
     detail?.closest<HTMLElement>("main.workspace-route")?.scrollTo({ top: 0, left: 0 });
   }, [caseRecord.id]);
-  usePanelSwitchMotion(bodyRef, caseRecord.id);
 
   /** 字段保存 + 记入撤销栈：撤销 = 用旧值再走一次同一条保存链路。 */
   const saveField = (label: string, field: CaseTextField | CasePersonField, next: string) => {
@@ -206,7 +202,7 @@ function TestCasePanelInner({
       ) : null}
 
       <div className={styles.body} ref={scrollRef}>
-        <div ref={bodyRef}>
+        <div>
           <table className={styles.sheet}>
             <tbody>
               <tr>
