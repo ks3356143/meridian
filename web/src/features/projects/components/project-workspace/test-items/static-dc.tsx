@@ -18,7 +18,12 @@ import type {
   StaticState,
   StaticWorkbench,
 } from "@/features/test-items/types";
-import { checkStats, visibleChecks } from "./static-dc-model";
+import {
+  checkStats,
+  reviewDocumentTypeOfDocument,
+  sheetDocumentType,
+  visibleChecks,
+} from "./static-dc-model";
 import { DcSheetsTab } from "./static-dc-sheets";
 import { DcDocsTab } from "./static-dc-docs";
 import { IssueCreateDialog } from "./static-dc-issue-dialog";
@@ -74,28 +79,6 @@ function DcConfigRow({
   );
 }
 
-function sheetDocumentType(sheet: StaticReviewSheet) {
-  if (sheet.documentType) return sheet.documentType;
-  if (sheet.templateCode === "DC-KIT") return "齐套性";
-  if (sheet.templateCode === "DC-SRS") return "需求规格说明";
-  if (sheet.templateCode === "DC-DESIGN") return "详细设计";
-  const name = sheetNameKey(sheet.name);
-  if (name.includes("齐套")) return "齐套性";
-  if (name.includes("需求规格")) return "需求规格说明";
-  if (name.includes("用户手册")) return "用户手册";
-  if (name.includes("任务书")) return "任务书";
-  if (name.includes("概要设计")) return "概要设计";
-  if (name.includes("设计")) return "详细设计";
-  return "";
-}
-
-function sheetNameKey(name: string) {
-  return name
-    .trim()
-    .replace(/审查单$/, "")
-    .trim();
-}
-
 export function DcWorkbench({ testItemId, projectCode, state, catalog, update }: DcWorkbenchProps) {
   const queryClient = useQueryClient();
   useDcDescriptionSync(testItemId, state.documents);
@@ -111,7 +94,7 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
 
   const allChecks = state.reviewSheets.flatMap((sheet) => visibleChecks(sheet.checks));
   const stats = checkStats(allChecks);
-  const missingDocs = catalog.documentOptions.filter(
+  const missingDocs = catalog.recommendedDocuments.filter(
     (name) => !state.documents.some((doc) => doc.name === name),
   );
   const sheetsWithFail = state.reviewSheets.filter((sheet) =>
@@ -120,6 +103,14 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
   const sheetsWithoutTarget = state.reviewSheets.filter(
     (sheet) => !sheet.targetDocumentName?.trim(),
   );
+  // 清单强约束：审查单的文档类型必须能在受审文档清单里匹配到（齐套性单按生成口径豁免）。
+  const documentTypes = new Set<string>(
+    state.documents.map((doc) => reviewDocumentTypeOfDocument(doc.name)).filter(Boolean),
+  );
+  const unmatchedSheets = state.reviewSheets.filter((sheet) => {
+    const type = sheetDocumentType(sheet);
+    return Boolean(type) && type !== "齐套性" && !documentTypes.has(type);
+  });
   const configItems = [
     {
       ok:
@@ -142,6 +133,13 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
       ok: sheetsWithoutTarget.length === 0,
       label: "审查单已指定受审文档",
       hint: sheetsWithoutTarget.length ? `差 ${sheetsWithoutTarget.length} 张` : "全部已指定",
+    },
+    {
+      ok: unmatchedSheets.length === 0,
+      label: "审查单均对应受审文档",
+      hint: unmatchedSheets.length
+        ? `缺：${unmatchedSheets.map((sheet) => sheet.name).join("、")}`
+        : "全部已对应",
     },
     {
       ok: sheetsWithFail.length > 0 || stats.reviewed === stats.total,
@@ -264,7 +262,10 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
   const availableTemplates = catalog.reviewSheets.filter((template) => {
     const documentType = template.documentType?.trim() ?? "";
     return (
-      Boolean(documentType) && documentType !== "齐套性" && !usedDocumentTypes.has(documentType)
+      Boolean(documentType) &&
+      documentType !== "齐套性" &&
+      !usedDocumentTypes.has(documentType) &&
+      documentTypes.has(documentType)
     );
   });
 
@@ -310,7 +311,7 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
           onClick={() => setOpenConfig((value) => !value)}
         >
           <span>
-            配置 {configDone}/7 · 通过率 {stats.rate}%
+            配置 {configDone}/{configItems.length} · 通过率 {stats.rate}%
           </span>
           <Progress
             value={stats.rate}

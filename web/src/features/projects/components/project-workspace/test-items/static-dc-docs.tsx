@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { AlertTriangle, FileCheck2, FileText, Plus, Trash2, X } from "lucide-react";
 import { Fade } from "@animate-ui/react/primitives/effects/fade";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { TabsContent } from "@/components/ui/tabs";
 import type { StaticState } from "@/features/test-items/types";
+import { reviewDocumentTypeOfDocument, sheetDocumentType } from "./static-dc-model";
 import { ConfirmAction } from "./static-shared";
 import styles from "./static-workbench.module.css";
 import dcStyles from "./static-dc.module.css";
@@ -38,10 +40,35 @@ export function DcDocsTab({
       return next;
     });
   const removeSelected = () => {
+    const ids = [...selectedIds];
+    if (guardDeletion(ids)) return;
     update((next) => {
       next.documents = next.documents.filter((doc) => !selectedIds.has(doc.id));
     });
     setSelectedIds(new Set());
+  };
+  // 清单强约束：删除后某类型不再有文档、且仍有审查单对应时才拦截；同类型还有别的文档时允许删（2026-12-22）。
+  const guardDeletion = (docIds: string[]) => {
+    const remainingTypes = new Set<string>(
+      documents
+        .filter((doc) => !docIds.includes(doc.id))
+        .map((doc) => reviewDocumentTypeOfDocument(doc.name))
+        .filter(Boolean),
+    );
+    const blocked = documents
+      .filter((doc) => docIds.includes(doc.id))
+      .flatMap((doc) => {
+        const type = reviewDocumentTypeOfDocument(doc.name);
+        if (!type || remainingTypes.has(type)) return [];
+        const refs = state.reviewSheets.filter((sheet) => sheetDocumentType(sheet) === type);
+        if (refs.length === 0) return [];
+        return [
+          `「${doc.name || "未命名文档"}」对应审查单「${refs.map((sheet) => sheet.name).join("、")}」`,
+        ];
+      });
+    if (blocked.length === 0) return false;
+    toast.error(`${blocked.join("；")}，请先删除对应审查单`);
+    return true;
   };
   const batchDelete = (
     <ConfirmAction
@@ -179,11 +206,12 @@ export function DcDocsTab({
                     <ConfirmAction
                       title="删除受审文档"
                       description={`确认从清单中移除“${doc.name || "未命名文档"}”？`}
-                      onConfirm={() =>
+                      onConfirm={() => {
+                        if (guardDeletion([doc.id])) return;
                         update((next) => {
                           next.documents = next.documents.filter((item) => item.id !== doc.id);
-                        })
-                      }
+                        });
+                      }}
                     >
                       <Button
                         type="button"

@@ -173,12 +173,15 @@ func createCaseAt(tx *gorm.DB, item TestItem, sortOrder int, name string) (Case,
 	return created, nil
 }
 
-// caseDefaults 新建用例的默认内容：综述取首个子项描述（无则取测试项描述），
+// caseDefaults 新建用例的默认内容：综述取首个子项描述（无则取测试项描述）；DC 的子项
+// 描述已不再提供手填入口，综述固定取受审文档清单生成的测试项描述（2026-12-22）。
 // 初始化与前提和约束按类型给记录模板话术（对齐第三方测试记录 docx）。
 func caseDefaults(tx *gorm.DB, item TestItem) (summary string, initText string, prerequisites string) {
-	var subItem SubItem
-	if err := tx.Where("test_item_id = ?", item.ID).Order("seq asc").First(&subItem).Error; err == nil {
-		summary = strings.TrimSpace(subItem.Description)
+	if item.TypeCode != "DC" {
+		var subItem SubItem
+		if err := tx.Where("test_item_id = ?", item.ID).Order("seq asc").First(&subItem).Error; err == nil {
+			summary = strings.TrimSpace(subItem.Description)
+		}
 	}
 	if summary == "" {
 		summary = strings.TrimSpace(item.Description)

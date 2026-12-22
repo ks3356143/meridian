@@ -43,6 +43,7 @@ export const SubItemCards = memo(function SubItemCardsImpl({
   onMove,
   onGenerateCase,
   onPhase,
+  hideDescription,
 }: {
   itemIdentifier: string;
   subItems: TestSubItemRecord[];
@@ -54,6 +55,8 @@ export const SubItemCards = memo(function SubItemCardsImpl({
   onGenerateCase: (name: string) => Promise<unknown>;
   /** 上报子项编辑/保存相位，供详情右上角自动保存状态芯片显示。 */
   onPhase?: (phase: "editing-start" | "editing-end" | "saving" | "saved" | "error") => void;
+  /** DC 不使用子项描述，隐藏手填栏；其他类型保留。 */
+  hideDescription?: boolean;
 }) {
   const [creating, setCreating] = useState(false);
   const [pendingId, setPendingId] = useState("");
@@ -167,6 +170,7 @@ export const SubItemCards = memo(function SubItemCardsImpl({
                     onDuplicate={onDuplicate}
                     onGenerate={handleGenerate}
                     onPhase={onPhase}
+                    hideDescription={hideDescription}
                   />
                 ))}
               </div>
@@ -189,6 +193,7 @@ const SortableCard = memo(function SortableCardImpl({
   onDuplicate,
   onGenerate,
   onPhase,
+  hideDescription,
 }: {
   id: string;
   index: number;
@@ -200,6 +205,7 @@ const SortableCard = memo(function SortableCardImpl({
   onDuplicate: (id: string) => Promise<unknown>;
   onGenerate: (sub: TestSubItemRecord) => void;
   onPhase?: (phase: "editing-start" | "editing-end" | "saving" | "saved" | "error") => void;
+  hideDescription?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
@@ -290,18 +296,20 @@ const SortableCard = memo(function SortableCardImpl({
             </Tooltip>
           </div>
         </div>
-        <div className={styles.descCol}>
-          <span className={styles.fieldLabel}>测试子项描述</span>
-          <EditableCell
-            value={sub.description}
-            label="子项描述"
-            placeholder="点击填写子项描述（可留空）"
-            bordered
-            multiline
-            onSave={(next) => onUpdate(id, { description: next })}
-            onPhase={onPhase}
-          />
-        </div>
+        {hideDescription ? null : (
+          <div className={styles.descCol}>
+            <span className={styles.fieldLabel}>测试子项描述</span>
+            <EditableCell
+              value={sub.description}
+              label="子项描述"
+              placeholder="点击填写子项描述（可留空）"
+              bordered
+              multiline
+              onSave={(next) => onUpdate(id, { description: next })}
+              onPhase={onPhase}
+            />
+          </div>
+        )}
         <div className={styles.stepsRow}>
           <div className={styles.stepsCol}>
             <div className={styles.fieldLabelRow}>

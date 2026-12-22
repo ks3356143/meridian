@@ -109,6 +109,22 @@ func projectPlatform(tx *gorm.DB, projectID string) (string, error) {
 	return platform, nil
 }
 
+// projectProfile 一次取回默认静态状态需要的项目字段（平台与测评性质），避免对同一行 projects 重复点查。
+func projectProfile(tx *gorm.DB, projectID string) (platform, nature string, err error) {
+	var profile struct {
+		Platform string `gorm:"column:platform"`
+		Nature   string `gorm:"column:nature"`
+	}
+	if err := tx.Table("projects").Select("platform, nature").Where("id = ?", projectID).
+		Scan(&profile).Error; err != nil {
+		return "", "", fmt.Errorf("查询项目静态配置失败: %w", err)
+	}
+	if profile.Platform == "" {
+		return "", "", ErrNotFound
+	}
+	return profile.Platform, profile.Nature, nil
+}
+
 func findItemType(tx *gorm.DB, code string) (ItemType, error) {
 	var itemType ItemType
 	err := tx.Where("code = ? AND is_enabled = 1", strings.ToUpper(strings.TrimSpace(code))).

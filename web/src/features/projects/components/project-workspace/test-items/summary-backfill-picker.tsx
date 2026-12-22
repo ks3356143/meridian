@@ -36,13 +36,18 @@ export function SummaryBackfillPicker({
   const options = useMemo(() => {
     const detail = detailQuery.data;
     if (!detail) return [];
+    // DC 子项描述已不提供手填入口，历史值也不应再作为回填来源（2026-12-22）。
+    const subOptions =
+      detail.item.typeCode === "DC"
+        ? []
+        : detail.subItems.map((sub) => ({
+            key: sub.id,
+            label: `子项${sub.seq}描述`,
+            text: sub.description,
+          }));
     return [
       { key: "item", label: "总体测试项描述", text: detail.item.description },
-      ...detail.subItems.map((sub) => ({
-        key: sub.id,
-        label: `子项${sub.seq}描述`,
-        text: sub.description,
-      })),
+      ...subOptions,
     ].filter((option) => option.text.trim() !== "");
   }, [detailQuery.data]);
 

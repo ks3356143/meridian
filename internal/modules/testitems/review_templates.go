@@ -360,15 +360,6 @@ func mustMarshal(value any) string {
 	return string(raw)
 }
 
-func (s *Service) projectPlatform(ctx context.Context, projectID string) (string, error) {
-	var platform string
-	if err := s.db.WithContext(ctx).Table("projects").
-		Select("platform").Where("id = ?", projectID).Scan(&platform).Error; err != nil {
-		return "", fmt.Errorf("查询项目平台失败: %w", err)
-	}
-	return strings.TrimSpace(platform), nil
-}
-
 func documentsForPlatform(platform string) []string {
 	key := strings.ToLower(strings.TrimSpace(platform))
 	switch key {
@@ -387,4 +378,16 @@ func documentsForPlatform(platform string) []string {
 		}
 	}
 	return docs
+}
+
+// documentRequirementSpec 文档字典里的需求规格说明条目名。
+const documentRequirementSpec = "软件需求规格说明"
+
+// documentsFor 返回新建 DC 工作台的推荐受审文档：第三方测评只带需求规格说明，
+// 其余性质取平台推荐全量；添加文档的下拉仍用 documentsForPlatform（2026-12-22 用户确认）。
+func documentsFor(platform, nature string) []string {
+	if strings.TrimSpace(nature) == "第三方测评" {
+		return []string{documentRequirementSpec}
+	}
+	return documentsForPlatform(platform)
 }

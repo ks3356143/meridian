@@ -71,7 +71,9 @@ export function DcSheetsTab({ ctx }: { ctx: DcSheetsContext }) {
   } = ctx;
   const requestIssue = onCreateIssue;
   const addSheetEmptyText =
-    state.reviewSheets.length === 0 ? "请在审查单里面添加审查单！" : "所有审查单已添加";
+    state.reviewSheets.length === 0
+      ? "请先在受审文档添加对应类型的文档"
+      : "暂无可添加的审查单（受审文档缺少对应类型，或均已添加）";
   return (
     <TabsContent value="sheets" className={dcStyles.dcTabPanel}>
       {sheetsWithoutTarget.length > 0 ? (

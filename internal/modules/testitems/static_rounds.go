@@ -136,12 +136,12 @@ func (s *Service) previousStaticItem(ctx context.Context, item TestItem) (TestIt
 }
 
 // copyStaticWorkbenchTx 复制静态工作台到新轮次：结果默认通过，上轮不通过项标记带入。
-func (s *Service) copyStaticWorkbenchTx(tx *gorm.DB, sourceItem TestItem, newItemID, platform string, sheets []StaticSheetTemplate, importHistory bool) error {
+func (s *Service) copyStaticWorkbenchTx(tx *gorm.DB, sourceItem TestItem, newItemID, platform, nature string, sheets []StaticSheetTemplate, importHistory bool) error {
 	var sourceRow staticWorkbenchRow
 	err := tx.Where("test_item_id = ?", sourceItem.ID).First(&sourceRow).Error
 	var state StaticState
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		initial, initErr := defaultStaticState(newItemID, sourceItem.TypeCode, platform, sheets)
+		initial, initErr := defaultStaticState(sourceItem.TypeCode, platform, nature, sheets)
 		if initErr != nil {
 			return initErr
 		}

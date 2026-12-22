@@ -86,6 +86,96 @@ func TestDCWorkbenchDefaultsToPassAndPlatformDocuments(t *testing.T) {
 	}
 }
 
+func TestDCThirdPartyDefaultsToRequirementSpecDocument(t *testing.T) {
+	service, projectID := newTestService(t)
+	ctx := context.Background()
+	if err := service.db.Exec(`UPDATE projects SET nature = '第三方测评' WHERE id = ?`, projectID).Error; err != nil {
+		t.Fatalf("切换项目性质失败: %v", err)
+	}
+	item, err := service.CreateTestItem(ctx, CreateTestItemInput{ProjectID: projectID, TypeCode: "DC", Name: "文档审查"})
+	if err != nil {
+		t.Fatalf("创建 DC 失败: %v", err)
+	}
+	workbench, err := service.GetStaticWorkbench(ctx, item.ID)
+	if err != nil {
+		t.Fatalf("读取 DC 工作台失败: %v", err)
+	}
+	if len(workbench.State.Documents) != 1 || workbench.State.Documents[0].Name != "软件需求规格说明" {
+		t.Fatalf("第三方测评默认应只带软件需求规格说明，实际 %+v", workbench.State.Documents)
+	}
+	if len(workbench.Catalog.RecommendedDocuments) != 1 {
+		t.Fatalf("第三方测评推荐清单应只有 1 项，实际 %v", workbench.Catalog.RecommendedDocuments)
+	}
+	if len(workbench.Catalog.DocumentOptions) != 12 {
+		t.Fatalf("添加文档字典仍应为 CPU 平台全量 12 项，实际 %d", len(workbench.Catalog.DocumentOptions))
+	}
+}
+
+func TestDCRoundCopyInitializesThirdPartyDefaultDocuments(t *testing.T) {
+	service, projectID := newTestService(t)
+	ctx := context.Background()
+	if err := service.db.Exec(`UPDATE projects SET nature = '第三方测评' WHERE id = ?`, projectID).Error; err != nil {
+		t.Fatalf("切换项目性质失败: %v", err)
+	}
+	firstRound, err := service.EnsureRound(ctx, projectID)
+	if err != nil {
+		t.Fatalf("准备第 1 轮失败: %v", err)
+	}
+	if _, err := service.CreateTestItem(ctx, CreateTestItemInput{
+		ProjectID: projectID, RoundID: firstRound.ID, TypeCode: "DC", Name: "文档审查",
+	}); err != nil {
+		t.Fatalf("创建 DC 失败: %v", err)
+	}
+	// 不打开第 1 轮工作台，让轮次复制走「来源工作台不存在」的默认初始化分支。
+	result, err := service.CreateRoundCopy(ctx, CreateRoundCopyInput{
+		ProjectID: projectID, SourceRoundID: firstRound.ID, Name: "第 2 轮",
+	})
+	if err != nil {
+		t.Fatalf("复制轮次失败: %v", err)
+	}
+	var copiedItem TestItem
+	if err := service.db.WithContext(ctx).
+		Where("project_id = ? AND round_id = ? AND type_code = 'DC'", projectID, result.Round.ID).
+		First(&copiedItem).Error; err != nil {
+		t.Fatalf("查询复制后的 DC 测试项失败: %v", err)
+	}
+	workbench, err := service.GetStaticWorkbench(ctx, copiedItem.ID)
+	if err != nil {
+		t.Fatalf("读取复制后的工作台失败: %v", err)
+	}
+	if len(workbench.State.Documents) != 1 || workbench.State.Documents[0].Name != "软件需求规格说明" {
+		t.Fatalf("轮次复制初始化应同样只带软件需求规格说明，实际 %+v", workbench.State.Documents)
+	}
+}
+
+func TestDCCaseSummaryUsesDocumentListDescription(t *testing.T) {
+	service, projectID := newTestService(t)
+	ctx := context.Background()
+	item, err := service.CreateTestItem(ctx, CreateTestItemInput{ProjectID: projectID, TypeCode: "DC", Name: "文档审查"})
+	if err != nil {
+		t.Fatalf("创建 DC 失败: %v", err)
+	}
+	var subItem SubItem
+	if err := service.db.WithContext(ctx).Where("test_item_id = ?", item.ID).Order("seq asc").First(&subItem).Error; err != nil {
+		t.Fatalf("查询 DC 默认子项失败: %v", err)
+	}
+	legacy := "历史手填子项描述"
+	if _, err := service.UpdateSubItem(ctx, subItem.ID, UpdateSubItemInput{Description: &legacy}); err != nil {
+		t.Fatalf("写入历史子项描述失败: %v", err)
+	}
+	desc := "本软件测试文档审查包括的内容如下：1）软件需求规格说明"
+	if _, err := service.UpdateTestItem(ctx, item.ID, UpdateTestItemInput{Description: &desc}); err != nil {
+		t.Fatalf("更新测试项描述失败: %v", err)
+	}
+	created, err := service.CreateCase(ctx, item.ID, "文档审查执行")
+	if err != nil {
+		t.Fatalf("创建 DC 用例失败: %v", err)
+	}
+	if created.Summary != desc {
+		t.Fatalf("DC 用例综述应取受审文档清单生成的测试项描述，实际 %q", created.Summary)
+	}
+}
+
 func TestDCImportPreviousFailedChecksAcrossRounds(t *testing.T) {
 	service, projectID := newTestService(t)
 	ctx := context.Background()

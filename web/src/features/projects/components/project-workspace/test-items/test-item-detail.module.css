@@ -515,6 +515,17 @@
   z-index: 2;
 }
 
+/* Animate UI 的滑动指示层是 z-index:-1 的绝对定位子元素，绘制在容器边框之上；
+   部分缩放/取整环境下会把左缘边框整条盖成指示层底色。用同色边框覆盖层把整圈边框画回最上层。 */
+.heroDetailTabs::after {
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  content: "";
+  inset: -1px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
+
 .heroDetailTabTrigger {
   border-radius: 0;
   flex: 0 0 auto;
@@ -547,6 +558,13 @@
     margin-top: -0.1rem;
     position: static;
     width: 100%;
+  }
+
+  /* 该断点只保留顶边框，覆盖层同步去掉左/右/下三边。 */
+  .heroDetailTabs::after {
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
   }
 
   .heroDetailTabTrigger {

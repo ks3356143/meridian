@@ -145,7 +145,8 @@ export interface StaticAnalysisRequirement {
 }
 
 export interface StaticCatalog {
-  documentOptions: string[];
+  /** 按项目性质给出的推荐受审文档；缺项提示与「补齐推荐文档」用它。 */
+  recommendedDocuments: string[];
   reviewSheets: StaticSheetTemplate[];
   ruleGroups: StaticRuleGroup[];
   analysisChecks: Record<"C3" | "C4", StaticAnalysisRequirement[]>;

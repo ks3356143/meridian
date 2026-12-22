@@ -1,4 +1,4 @@
-import type { StaticReviewCheck } from "@/features/test-items/types";
+import type { StaticReviewCheck, StaticReviewSheet } from "@/features/test-items/types";
 import { hasRichContent } from "@/lib/rich-content";
 
 export const RESULT_LABEL: Record<string, string> = {
@@ -60,6 +60,37 @@ export function buildDcDescription(
 export function isDcDescriptionManaged(description: string) {
   const text = description.trim();
   return text === "" || text === DC_DEFAULT_DESCRIPTION || text.startsWith(DC_DESCRIPTION_HEADING);
+}
+
+/** 审查单对应的文档类型，兼容旧模板只有 templateCode/名称的快照。 */
+export function sheetDocumentType(sheet: StaticReviewSheet) {
+  if (sheet.documentType) return sheet.documentType;
+  if (sheet.templateCode === "DC-KIT") return "齐套性";
+  if (sheet.templateCode === "DC-SRS") return "需求规格说明";
+  if (sheet.templateCode === "DC-DESIGN") return "详细设计";
+  const name = sheet.name
+    .trim()
+    .replace(/审查单$/, "")
+    .trim();
+  if (name.includes("齐套")) return "齐套性";
+  if (name.includes("需求规格")) return "需求规格说明";
+  if (name.includes("用户手册")) return "用户手册";
+  if (name.includes("任务书")) return "任务书";
+  if (name.includes("概要设计")) return "概要设计";
+  if (name.includes("设计")) return "详细设计";
+  return "";
+}
+
+/** 受审文档名称 → 审查单文档类型；与模板 documentType 使用同一套归类（2026-12-22 清单强约束）。 */
+export function reviewDocumentTypeOfDocument(name: string) {
+  const text = name.trim();
+  if (text === "") return "";
+  if (text.includes("需求规格")) return "需求规格说明";
+  if (text.includes("用户手册")) return "用户手册";
+  if (text.includes("任务书")) return "任务书";
+  if (text.includes("概要设计")) return "概要设计";
+  if (text.includes("设计")) return "详细设计";
+  return "";
 }
 
 export function practiceTone(check: StaticReviewCheck) {

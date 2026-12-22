@@ -356,6 +356,7 @@ export function TestItemBasicInfo({
                 onMove={onMoveSubItem}
                 onGenerateCase={onCreateCase}
                 onPhase={reportPhase}
+                hideDescription={item.typeCode === "DC"}
               />
             </td>
           </tr>
