@@ -96,7 +96,7 @@ export function DcDocsTab({
         <Fade asChild initialOpacity={0.75}>
           <div className={dcStyles.dcBanner} data-tone="warn">
             <AlertTriangle aria-hidden />
-            <span>当前平台推荐文档还差 {missingDocs.length} 项</span>
+            <span>推荐受审文档还差 {missingDocs.length} 项</span>
             <Button
               type="button"
               size="xs"

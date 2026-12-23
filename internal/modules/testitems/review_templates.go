@@ -383,11 +383,25 @@ func documentsForPlatform(platform string) []string {
 // documentRequirementSpec 文档字典里的需求规格说明条目名。
 const documentRequirementSpec = "软件需求规格说明"
 
-// documentsFor 返回新建 DC 工作台的推荐受审文档：第三方测评只带需求规格说明，
+// documentsFor 返回新建 DC 工作台的推荐受审文档：第三方测评只带平台清单里的需求规格说明，
 // 其余性质取平台推荐全量；添加文档的下拉仍用 documentsForPlatform（2026-12-22 用户确认）。
 func documentsFor(platform, nature string) []string {
-	if strings.TrimSpace(nature) == "第三方测评" {
-		return []string{documentRequirementSpec}
+	docs := documentsForPlatform(platform)
+	if strings.TrimSpace(nature) != "第三方测评" {
+		return docs
 	}
-	return documentsForPlatform(platform)
+	// 只给平台清单里真实存在的条目，避免推荐出下拉里加不回来的文档。
+	loose := ""
+	for _, name := range docs {
+		if name == documentRequirementSpec {
+			return []string{name}
+		}
+		if loose == "" && strings.Contains(name, "需求规格") {
+			loose = name
+		}
+	}
+	if loose != "" {
+		return []string{loose}
+	}
+	return docs
 }

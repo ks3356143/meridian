@@ -2,7 +2,9 @@ package testitems
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -349,6 +351,69 @@ func TestIssueCreateCloseAndReopen(t *testing.T) {
 	issues, err := service.ListIssues(ctx, projectID, "")
 	if err != nil || len(issues) != 1 {
 		t.Fatalf("问题单列表不正确: %+v / %v", issues, err)
+	}
+}
+
+func TestDCDefaultSheetOnlyMatchesDefaultDocuments(t *testing.T) {
+	designOnly := []StaticSheetTemplate{
+		{Code: "rc-3", Name: "软件设计文档审查单", DocumentType: "详细设计", Checks: []StaticCheckTemplate{{Title: "设计检查项"}}},
+	}
+	thirdParty, err := defaultStaticState("DC", "CPU/非嵌", "第三方测评", designOnly)
+	if err != nil {
+		t.Fatalf("构造第三方默认状态失败: %v", err)
+	}
+	if len(thirdParty.ReviewSheets) != 0 {
+		t.Fatalf("第三方测评只有需求规格说明时不应生成详细设计审查单: %+v", thirdParty.ReviewSheets)
+	}
+	full, err := defaultStaticState("DC", "CPU/非嵌", "鉴定测评", designOnly)
+	if err != nil {
+		t.Fatalf("构造平台全量默认状态失败: %v", err)
+	}
+	if len(full.ReviewSheets) != 1 || full.ReviewSheets[0].DocumentType != "详细设计" {
+		t.Fatalf("平台全量清单下应回退到能匹配的详细设计审查单: %+v", full.ReviewSheets)
+	}
+	withSpec := append([]StaticSheetTemplate{{Code: "rc-2", Name: "软件需求规格说明审查单", DocumentType: "需求规格说明"}}, designOnly...)
+	spec, err := defaultStaticState("DC", "CPU/非嵌", "第三方测评", withSpec)
+	if err != nil {
+		t.Fatalf("构造带需求规格模板的默认状态失败: %v", err)
+	}
+	if len(spec.ReviewSheets) != 1 || spec.ReviewSheets[0].DocumentType != "需求规格说明" {
+		t.Fatalf("有需求规格模板时应优先用它: %+v", spec.ReviewSheets)
+	}
+}
+
+func TestDocumentsForThirdPartyKeepsRequirementSpecAcrossPlatforms(t *testing.T) {
+	for _, platform := range []string{"CPU/非嵌", "FPGA", "桌面"} {
+		docs := documentsFor(platform, "第三方测评")
+		if len(docs) != 1 || docs[0] != documentRequirementSpec {
+			t.Fatalf("%s 平台第三方测评应只带软件需求规格说明，实际 %v", platform, docs)
+		}
+		if got, want := len(documentsFor(platform, "鉴定测评")), len(documentsForPlatform(platform)); got != want {
+			t.Fatalf("%s 平台鉴定测评应保持平台全量 %d 项，实际 %d", platform, want, got)
+		}
+	}
+}
+
+func TestNonDCWorkbenchReturnsEmptyRecommendedDocuments(t *testing.T) {
+	service, projectID := newTestService(t)
+	ctx := context.Background()
+	item, err := service.CreateTestItem(ctx, CreateTestItemInput{ProjectID: projectID, TypeCode: "SA", Name: "静态分析"})
+	if err != nil {
+		t.Fatalf("创建 SA 失败: %v", err)
+	}
+	workbench, err := service.GetStaticWorkbench(ctx, item.ID)
+	if err != nil {
+		t.Fatalf("读取 SA 工作台失败: %v", err)
+	}
+	if workbench.Catalog.RecommendedDocuments == nil || len(workbench.Catalog.RecommendedDocuments) != 0 {
+		t.Fatalf("非 DC 推荐清单应为空数组，实际 %#v", workbench.Catalog.RecommendedDocuments)
+	}
+	raw, err := json.Marshal(workbench.Catalog)
+	if err != nil {
+		t.Fatalf("序列化目录失败: %v", err)
+	}
+	if !strings.Contains(string(raw), `"recommendedDocuments":[]`) {
+		t.Fatalf("非 DC 推荐清单应序列化为空数组: %s", raw)
 	}
 }
 

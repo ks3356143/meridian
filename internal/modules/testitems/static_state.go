@@ -109,12 +109,17 @@ func defaultStaticState(kind, platform, nature string, sheets []StaticSheetTempl
 	catalog := catalogFor(kind)
 	switch kind {
 	case "DC":
-		for index, name := range documentsFor(platform, nature) {
+		documents := documentsFor(platform, nature)
+		coveredTypes := make(map[string]bool, len(documents))
+		for index, name := range documents {
 			docID, err := id.New()
 			if err != nil {
 				return StaticState{}, err
 			}
 			state.Documents = append(state.Documents, StaticDocument{ID: docID, Name: name, Category: "GJB 438C", Seq: index + 1})
+			if documentType := reviewDocumentTypeOf(name); documentType != "" {
+				coveredTypes[documentType] = true
+			}
 		}
 		state.DocumentVersions = make(map[string]string, len(sheets))
 		for _, template := range sheets {
@@ -125,11 +130,12 @@ func defaultStaticState(kind, platform, nature string, sheets []StaticSheetTempl
 				state.DocumentVersions[template.DocumentType] = template.DocumentVersion
 			}
 		}
-		// 项目初始只生成需求规格说明审查单；若该模板不存在，回退到第一张非齐套性模板。
+		// 项目初始只生成需求规格说明审查单；该模板不存在时回退到默认受审文档能匹配的第一张模板，
+		// 都匹配不上就不生成，避免出现与受审文档清单对不上的审查单（清单强约束）。
 		var defaultTemplate *StaticSheetTemplate
 		for index := range sheets {
 			template := &sheets[index]
-			if template.DocumentType == "" || template.DocumentType == "齐套性" {
+			if template.DocumentType == "" || template.DocumentType == "齐套性" || !coveredTypes[template.DocumentType] {
 				continue
 			}
 			if defaultTemplate == nil {
@@ -164,4 +170,24 @@ func defaultStaticState(kind, platform, nature string, sheets []StaticSheetTempl
 	}
 	normalizeStaticState(&state)
 	return state, nil
+}
+
+// reviewDocumentTypeOf 受审文档名称 → 审查单文档类型；与前端 reviewDocumentTypeOfDocument 同一套归类。
+func reviewDocumentTypeOf(name string) string {
+	text := strings.TrimSpace(name)
+	switch {
+	case text == "":
+		return ""
+	case strings.Contains(text, "需求规格"):
+		return "需求规格说明"
+	case strings.Contains(text, "用户手册"):
+		return "用户手册"
+	case strings.Contains(text, "任务书"):
+		return "任务书"
+	case strings.Contains(text, "概要设计"):
+		return "概要设计"
+	case strings.Contains(text, "设计"):
+		return "详细设计"
+	}
+	return ""
 }

@@ -301,6 +301,7 @@ func (s *Service) GetStaticWorkbench(ctx context.Context, testItemID string) (St
 	}
 	normalizeStaticState(&state)
 	catalog := catalogFor(kind)
+	catalog.RecommendedDocuments = []string{}
 	if kind == "DC" {
 		catalog.ReviewSheets = sheets
 		catalog.DocumentOptions = documentsForPlatform(platform)
