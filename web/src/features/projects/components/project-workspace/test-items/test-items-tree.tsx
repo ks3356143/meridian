@@ -1,16 +1,4 @@
-import { useCallback, useEffect, useRef, useState, memo } from "react";
-import {
-  ChevronRight,
-  ClipboardList,
-  CopyPlus,
-  Folder,
-  FolderOpen,
-  History,
-  ListChecks,
-  Pencil,
-  Trash2,
-  Wand2,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
 import {
   Tree,
   type MoveHandler,
@@ -19,23 +7,15 @@ import {
   type RowRendererProps,
   type TreeApi,
 } from "react-arborist";
-import { cn } from "cn";
-import { Fade } from "@animate-ui/react/primitives/effects/fade";
-import { TruncatedText } from "@/components/shared/truncated-text";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { caseStatusLabel, categoryTone } from "./test-items-design";
-import { startInlineRename, type TestItemsTreeNode } from "./test-items-tree-model";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { useRequirementTreeMotion } from "../requirements/use-requirement-tree-motion";
+import { TestItemsContextMenuContent } from "./test-items-tree-menu";
+import type { TestItemsTreeAction } from "./test-items-tree-menu";
+import { TestItemsTreeRow, TestItemsTreeRowHost } from "./test-items-tree-row";
+import type { TestItemsTreeNode } from "./test-items-tree-model";
 import styles from "./test-items-tree.module.css";
 
-/** 右键菜单动作：删除类动作由工作台弹二次确认，不在这里直接执行。 */
-export type TestItemsTreeAction = "duplicate" | "delete" | "generateCase";
+export type { TestItemsTreeAction };
 
 /** 拖拽信息：dragIds / parentId 都是树节点 id（item: / case: / folder: / group: 前缀）。 */
 export type TestItemsTreeMove = {
@@ -51,9 +31,14 @@ function blockDragDuringSearch() {
   return true;
 }
 
-/** 分组与文件夹只做容器，不允许被拖动。 */
+/** 分组与文件夹只做容器，问题单是只读入口，都不允许被拖动。 */
 function isNodeDragDisabled(data: TestItemsTreeNode) {
-  return data.kind === "round" || data.kind === "group" || data.kind === "folder";
+  return (
+    data.kind === "round" ||
+    data.kind === "group" ||
+    data.kind === "folder" ||
+    data.kind === "issue"
+  );
 }
 
 /**
@@ -120,11 +105,17 @@ function writeOpenState(storageKey: string, tree: TreeApi<TestItemsTreeNode>) {
   }
 }
 
+/** 数据结构指纹：结构变化时动效脚本据此刷新行位置快照。 */
+function getStructureSignature(nodes: TestItemsTreeNode[]): string {
+  return nodes.map((node) => `${node.id}:${getStructureSignature(node.children ?? [])}`).join("|");
+}
+
 function TestItemsTreeInner({
   nodes,
   storageKey,
   selectedId,
   selectedCaseId,
+  selectedIssueId,
   onSelect,
   treeRef,
   forceExpanded = false,
@@ -138,6 +129,8 @@ function TestItemsTreeInner({
   selectedId: string;
   /** 详情用例行点过来的用例 id：树里高亮该用例节点。 */
   selectedCaseId?: string;
+  /** 树里选中的问题单 id：高亮该问题单节点。 */
+  selectedIssueId?: string;
   onSelect: (node: TestItemsTreeNode) => void;
   treeRef: React.RefObject<TreeApi<TestItemsTreeNode> | null>;
   /** 搜索/筛选态：强制展开全部命中分支，退出时恢复手动展开记忆。 */
@@ -150,6 +143,13 @@ function TestItemsTreeInner({
   const { ref: shellRef, height } = useElementHeight<HTMLDivElement>();
   const [initialOpenState] = useState(() => readOpenState(storageKey));
   const forceExpandedRef = useRef(forceExpanded);
+  // 展开/收起动效与需求树共用同一套脚本（裁剪式收拢 + 后续行同步位移）。
+  const structureSignature = useMemo(() => getStructureSignature(nodes), [nodes]);
+  const { overscanBoost, requestTreeToggle } = useRequirementTreeMotion<TestItemsTreeNode>({
+    treeRef,
+    shellRef,
+    structureSignature,
+  });
   // 右键菜单只挂一个（树级），按右键落点找目标行：每行一个 Radix 菜单会把整行重渲染成本抬高一倍。
   const [menuNode, setMenuNode] = useState<NodeApi<TestItemsTreeNode> | null>(null);
   // react-arborist 的 onMove 不暴露原生事件，按键状态在树级监听；拖拽过程中按下/松开 Ctrl 都即时生效。
@@ -198,25 +198,32 @@ function TestItemsTreeInner({
 
   const renderRow = useCallback(
     (rowProps: RowRendererProps<TestItemsTreeNode>) => (
-      <TestItemsTreeRowHost {...rowProps} onSelect={onSelect} />
+      <TestItemsTreeRowHost {...rowProps} onSelect={onSelect} onToggle={requestTreeToggle} />
     ),
-    [onSelect],
+    [onSelect, requestTreeToggle],
   );
   const renderNode = useCallback(
     ({ node, style, dragHandle }: NodeRendererProps<TestItemsTreeNode>) => (
-      <TestItemsTreeRow node={node} style={style} dragHandle={dragHandle} />
+      <TestItemsTreeRow
+        node={node}
+        style={style}
+        dragHandle={dragHandle}
+        onToggle={requestTreeToggle}
+      />
     ),
-    [],
+    [requestTreeToggle],
   );
   const handleMove = useCallback<MoveHandler<TestItemsTreeNode>>(
     (move) => onMoveNode?.({ ...move, copy: copyModifierRef.current }),
     [onMoveNode],
   );
-  const selectedKey = selectedCaseId
-    ? `case:${selectedCaseId}`
-    : selectedId
-      ? `item:${selectedId}`
-      : "";
+  const selectedKey = selectedIssueId
+    ? `issue:${selectedIssueId}`
+    : selectedCaseId
+      ? `case:${selectedCaseId}`
+      : selectedId
+        ? `item:${selectedId}`
+        : "";
 
   // 搜索/筛选激活：展开全部命中分支；退出：恢复用户手动记忆的展开态。
   useEffect(() => {
@@ -249,13 +256,27 @@ function TestItemsTreeInner({
             const row = target?.closest?.('[role="treeitem"]');
             const id = row?.getAttribute("data-id") ?? "";
             const kind = row?.getAttribute("data-kind") ?? "";
-            // 分组行没有菜单：阻止 Radix 打开空菜单盒。
-            if (id === "" || kind === "group") {
+            // 分组行与问题单行没有菜单：阻止 Radix 打开空菜单盒。
+            if (id === "" || kind === "group" || kind === "issue") {
               setMenuNode(null);
               event.preventDefault();
               return;
             }
             setMenuNode(treeRef.current?.get(id) ?? null);
+          }}
+          onKeyDownCapture={(event) => {
+            // 行内重命名输入框里的方向键留给光标。
+            if ((event.target as HTMLElement).closest("input, textarea")) return;
+            const node = treeRef.current?.focusedNode;
+            if (!node || node.isLeaf) return;
+            const shouldToggle =
+              event.key === " " ||
+              (event.key === "ArrowRight" && node.isClosed) ||
+              (event.key === "ArrowLeft" && node.isOpen);
+            if (!shouldToggle) return;
+            event.preventDefault();
+            event.stopPropagation();
+            requestTreeToggle(node.id);
           }}
         >
           {height > 0 ? (
@@ -268,7 +289,7 @@ function TestItemsTreeInner({
               width="100%"
               rowHeight={30}
               indent={14}
-              overscanCount={12}
+              overscanCount={12 + overscanBoost}
               openByDefault={false}
               initialOpenState={initialOpenState}
               selection={selectedKey || undefined}
@@ -294,261 +315,6 @@ function TestItemsTreeInner({
         ) : null}
       </ContextMenuContent>
     </ContextMenu>
-  );
-}
-
-function handleNodeClick(
-  node: NodeApi<TestItemsTreeNode>,
-  onSelect?: (node: TestItemsTreeNode) => void,
-) {
-  const data = node.data;
-  if (data.kind === "round" || data.kind === "group" || data.kind === "folder") {
-    node.toggle();
-    return;
-  }
-  node.select();
-  node.focus();
-  onSelect?.(data);
-}
-
-function TestItemsTreeRowHost({
-  node,
-  attrs,
-  innerRef,
-  children,
-  onSelect,
-}: RowRendererProps<TestItemsTreeNode> & {
-  onSelect: (node: TestItemsTreeNode) => void;
-}) {
-  const row = (
-    <div
-      {...attrs}
-      ref={innerRef}
-      role="treeitem"
-      tabIndex={-1}
-      data-id={node.id}
-      className={cn(styles.rowHost, node.isSelected && styles.rowSelected)}
-      data-kind={node.data.kind}
-      data-tone={categoryTone(node.data.category ?? "")}
-      data-incomplete={node.data.incomplete ? "true" : undefined}
-      onClick={() => handleNodeClick(node, onSelect)}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        handleNodeClick(node, onSelect);
-      }}
-    >
-      {children}
-    </div>
-  );
-  return (
-    <Fade asChild initialOpacity={0.82} transition={{ duration: 0.14, ease: "easeOut" }}>
-      {row}
-    </Fade>
-  );
-}
-
-/** 菜单项按节点类型渲染；动作由工作台接管（删除类先弹二次确认）。 */
-function TestItemsContextMenuContent({
-  node,
-  onAction,
-  onRenameNode,
-}: {
-  node: NodeApi<TestItemsTreeNode>;
-  onAction?: (node: TestItemsTreeNode, action: TestItemsTreeAction) => void;
-  onRenameNode?: (node: TestItemsTreeNode, name: string) => void;
-}) {
-  const startRename = () => void startInlineRename(node, onRenameNode);
-  const data = node.data;
-  if (data.kind === "folder") {
-    return (
-      <>
-        <ContextMenuItem onSelect={startRename}>
-          <Pencil aria-hidden />
-          重命名
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem variant="destructive" onSelect={() => onAction?.(data, "delete")}>
-          <Trash2 aria-hidden />
-          删除文件夹
-        </ContextMenuItem>
-      </>
-    );
-  }
-  if (data.kind === "item") {
-    return (
-      <>
-        <ContextMenuItem disabled={data.isStatic} onSelect={() => onAction?.(data, "duplicate")}>
-          <CopyPlus aria-hidden />
-          复制新增
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={startRename}>
-          <Pencil aria-hidden />
-          重命名
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => onAction?.(data, "generateCase")}>
-          <Wand2 aria-hidden />
-          生成用例
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem variant="destructive" onSelect={() => onAction?.(data, "delete")}>
-          <Trash2 aria-hidden />
-          删除测试项
-        </ContextMenuItem>
-      </>
-    );
-  }
-  return (
-    <>
-      <ContextMenuItem onSelect={startRename}>
-        <Pencil aria-hidden />
-        重命名
-      </ContextMenuItem>
-      <ContextMenuItem onSelect={() => onAction?.(data, "duplicate")}>
-        <CopyPlus aria-hidden />
-        复制新增
-      </ContextMenuItem>
-      <ContextMenuSeparator />
-      <ContextMenuItem variant="destructive" onSelect={() => onAction?.(data, "delete")}>
-        <Trash2 aria-hidden />
-        删除用例
-      </ContextMenuItem>
-    </>
-  );
-}
-
-/** 行内重命名输入：复用行高，Enter 提交 / Esc 取消 / 失焦取消。 */
-function TreeRenameInput({ node }: { node: NodeApi<TestItemsTreeNode> }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  return (
-    <input
-      ref={inputRef}
-      className={styles.renameInput}
-      defaultValue={node.data.label}
-      aria-label="重命名"
-      onClick={(event) => event.stopPropagation()}
-      onBlur={() => node.reset()}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          node.reset();
-        }
-        if (event.key === "Enter") {
-          event.preventDefault();
-          node.submit(event.currentTarget.value);
-        }
-      }}
-    />
-  );
-}
-
-function TestItemsTreeRow({
-  node,
-  style,
-  dragHandle,
-}: {
-  node: NodeApi<TestItemsTreeNode>;
-  style: React.CSSProperties;
-  dragHandle?: (el: HTMLDivElement | null) => void;
-}) {
-  const data = node.data;
-  const tone = categoryTone(data.category ?? "");
-  const isContainer = data.kind === "round" || data.kind === "group" || data.kind === "folder";
-  // 每层都给类型图标：文件夹 Folder / 测试项 ListChecks / 用例 ClipboardList，层级一眼分清。
-  const Icon =
-    data.kind === "round"
-      ? History
-      : isContainer
-        ? node.isOpen
-          ? FolderOpen
-          : Folder
-        : data.kind === "case"
-          ? ClipboardList
-          : ListChecks;
-  const hasMeta =
-    data.count !== undefined ||
-    (data.kind === "group" && Boolean(data.typeCode)) ||
-    (data.kind === "item" &&
-      Boolean(data.staticBadge || data.implicit || data.incomplete || data.roundNumber)) ||
-    data.kind === "case";
-
-  return (
-    <div style={style} className={styles.row} ref={dragHandle}>
-      <span
-        className={styles.twisty}
-        data-open={node.isOpen ? "true" : "false"}
-        // 折叠箭头自己消费点击：行点击是"选中"，箭头才是展开/收起。
-        onClick={(event) => {
-          event.stopPropagation();
-          if (!node.isLeaf) node.toggle();
-        }}
-        aria-hidden
-      >
-        {node.isLeaf ? (
-          <span className={styles.leafDot} />
-        ) : (
-          <ChevronRight className={styles.twistyIcon} />
-        )}
-      </span>
-      <Icon className={styles.icon} aria-hidden />
-      {data.kind === "case" ? <span className={styles.caseDot} data-status={data.status} /> : null}
-      {data.kind === "item" && !data.isStatic ? (
-        <span className={styles.toneDot} data-tone={tone} aria-hidden />
-      ) : null}
-      {data.identifier ? <span className={styles.ident}>{data.identifier}</span> : null}
-      {node.isEditing ? (
-        <TreeRenameInput node={node} />
-      ) : (
-        // 只在真实溢出时挂 Tooltip；长标签省略后不再挤开右侧状态徽章。
-        <TruncatedText value={data.label} tooltipValue={data.label} className={styles.label} />
-      )}
-      {hasMeta ? (
-        <span className={styles.meta}>
-          {data.count !== undefined ? (
-            <span className={styles.count} data-tone={data.kind === "group" ? tone : undefined}>
-              {data.count}
-            </span>
-          ) : null}
-          {data.kind === "group" && data.typeCode ? (
-            <span className={styles.typeChip} data-tone={tone}>
-              {data.typeCode}
-            </span>
-          ) : null}
-          {data.kind === "item" ? (
-            <>
-              {data.roundNumber ? (
-                <span className={styles.roundBadge}>第 {data.roundNumber} 轮</span>
-              ) : null}
-              {data.staticBadge ? (
-                <span className={styles.staticProgress}>{data.staticBadge}</span>
-              ) : null}
-              {data.implicit ? <span className={styles.implicitChip}>隐含</span> : null}
-              {data.incomplete ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className={styles.incomplete}>未完善</span>
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    {data.missing?.length ? `缺：${data.missing.join("、")}` : "未完善"}
-                  </TooltipContent>
-                </Tooltip>
-              ) : null}
-            </>
-          ) : null}
-          {data.kind === "case" ? (
-            <span className={styles.caseStatus} data-status={data.status}>
-              {caseStatusLabel(data.status ?? "pending")}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
-    </div>
   );
 }
 

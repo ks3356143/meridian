@@ -1,6 +1,45 @@
-.trigger {
-  max-width: min(14rem, 42vw);
-  min-width: 8.5rem;
+/* 轮次切换器：顶栏里唯一的「当前上下文」控件——2px 主色边框 + 淡主色底 + 外圈柔光，
+   与 1px 描边的状态徽标、指标胶囊明确区分（2026-12-23 用户反馈不够醒目）。 */
+:global(.workspace-topbar) .trigger {
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  border: 2px solid color-mix(in srgb, var(--primary) 62%, var(--topbar-border));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent),
+    0 3px 10px -6px color-mix(in srgb, var(--primary) 48%, transparent);
+  color: var(--topbar-strong);
+  font-weight: 650;
+  gap: 0.4rem;
+  height: 2rem;
+  max-width: min(15rem, 42vw);
+  min-width: 9.5rem;
+  padding-inline: 0.55rem 0.4rem;
+}
+
+:global(.workspace-topbar) .trigger:hover {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 80%, var(--topbar-border));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent),
+    0 0 16px -9px color-mix(in srgb, var(--primary) 72%, transparent);
+  color: var(--topbar-strong);
+}
+
+:global(.workspace-topbar) .trigger:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 30%, transparent);
+}
+
+:global(.workspace-topbar) .trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--primary) 14%, var(--card));
+  border-color: var(--primary);
+}
+
+.caption {
+  border-right: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+  color: var(--topbar-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding-right: 0.4rem;
 }
 
 .triggerLabel {
@@ -102,197 +141,13 @@
   width: 100%;
 }
 
-.wizard {
-  max-width: min(46rem, calc(100vw - 2rem));
-}
-
-.formGrid {
-  display: grid;
-  gap: 0.8rem;
-  grid-template-columns: 1fr 1fr;
-}
-
-.formGrid label,
-.fullField {
-  display: grid;
-  font-size: 0.72rem;
-  font-weight: 650;
-  gap: 0.35rem;
-}
-
-.fullField {
-  grid-column: 1 / -1;
-}
-
-.rangeHeader,
-.rangeTools {
-  align-items: center;
-  display: flex;
-  gap: 0.55rem;
-  justify-content: space-between;
-}
-
-.rangeHeader > div {
-  display: grid;
-  gap: 0.12rem;
-}
-
-.rangeHeader strong {
-  font-size: 0.82rem;
-}
-
-.rangeHeader span {
-  color: var(--muted-foreground);
-  font-size: 0.68rem;
-}
-
-.selectionCount {
-  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
-  color: var(--primary) !important;
-  flex: none;
-  padding: 0.22rem 0.45rem;
-}
-
-.rangeTools {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-
-.searchField {
-  flex: 1 1 14rem;
-  min-width: 0;
-  position: relative;
-}
-
-.searchField svg {
-  color: var(--muted-foreground);
-  height: 0.8rem;
-  left: 0.55rem;
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 0.8rem;
-}
-
-.searchField input {
-  padding-left: 1.75rem;
-}
-
-.candidates {
-  border: 1px solid var(--border);
-  max-height: 18rem;
-  min-height: 8rem;
-  overflow-y: auto;
-}
-
-.candidate {
-  align-items: center;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
-  cursor: pointer;
-  display: flex;
-  gap: 0.65rem;
-  padding: 0.55rem 0.65rem;
-  transition: background-color 160ms var(--ease-out-strong);
-}
-
-.candidate:last-child {
-  border-bottom: 0;
-}
-
-.candidate:hover {
-  background: color-mix(in srgb, var(--primary) 5%, transparent);
-}
-
-.candidateMain {
-  display: grid;
-  flex: 1;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.candidateName {
-  font-size: 0.78rem;
-  font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.candidateMeta {
-  color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-}
-
-.candidateStats {
-  display: flex;
-  flex: none;
-  font-size: 0.62rem;
-  gap: 0.42rem;
-}
-
-.candidateStats [data-tone="pass"] {
-  color: var(--success);
-}
-
-.candidateStats [data-tone="fail"] {
-  color: var(--destructive);
-}
-
-.state,
-.stateError {
-  color: var(--muted-foreground);
-  font-size: 0.74rem;
-  padding: 2rem 1rem;
-  text-align: center;
-}
-
-/* 内联加载是 flex 行，text-align 不生效，显式居中与相邻空态保持一致。 */
-.loadingState {
-  composes: state;
-  justify-content: center;
-}
-
-.stateError {
-  color: var(--destructive);
-}
-
 @media (max-width: 600px) {
-  .trigger {
+  :global(.workspace-topbar) .trigger {
     max-width: 10.5rem;
     min-width: 0;
   }
 
-  .wizard {
-    gap: 0.7rem;
-    max-height: calc(100svh - 1rem);
-    padding: 0.85rem;
+  .caption {
+    display: none;
   }
-
-  .formGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .fullField {
-    grid-column: auto;
-  }
-
-  .candidateStats {
-    display: grid;
-    gap: 0.06rem;
-  }
-}
-
-.importDc {
-  align-items: flex-start;
-  color: var(--muted-foreground);
-  display: flex;
-  font-size: 0.72rem;
-  gap: 0.4rem;
-  grid-column: 1 / -1;
-  line-height: 1.5;
-}
-
-.importDc input {
-  margin-top: 0.15rem;
 }

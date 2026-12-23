@@ -78,6 +78,11 @@ func (s *Service) buildResponses(ctx context.Context, allProjects []Project) ([]
 		return nil, err
 	}
 
+	openIssues, err := s.repository.CountOpenIssues(ctx, projectIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	responses := make([]ProjectResponse, 0, len(allProjects))
 	for _, project := range allProjects {
 		owner := usersByID[project.OwnerID]
@@ -114,14 +119,9 @@ func (s *Service) buildResponses(ctx context.Context, allProjects []Project) ([]
 			TestItemsTotal:          counts.TestItems,
 			CasesTotal:              counts.Cases,
 			CasesExecuted:           counts.CasesExecuted,
-			OpenIssues: OpenIssues{
-				Critical:   project.CriticalIssues,
-				Serious:    project.SeriousIssues,
-				Normal:     project.NormalIssues,
-				Suggestion: project.SuggestionIssues,
-			},
-			Status:    project.Status,
-			UpdatedAt: project.UpdatedAt.Format("2006-01-02 15:04"),
+			OpenIssues:              openIssues[project.ID],
+			Status:                  project.Status,
+			UpdatedAt:               project.UpdatedAt.Format("2006-01-02 15:04"),
 		})
 	}
 	return responses, nil

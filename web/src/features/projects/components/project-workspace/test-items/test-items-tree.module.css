@@ -19,6 +19,29 @@
   outline: none;
 }
 
+/* 折叠/展开动效（与需求树同一套脚本）：子树按“高度收拢/展开”裁剪，后续同级内容同步位移。
+   --tree-row-top / --tree-row-h 在动画建立时写到行上，--tree-motion-line 与 --tree-motion-shift 每帧更新一次。 */
+.shell[data-motion="true"] [data-motion-block] {
+  clip-path: inset(
+    0 0
+      clamp(
+        0px,
+        calc(var(--tree-row-top, 0px) + var(--tree-row-h, 30px) - var(--tree-motion-line, 0px)),
+        var(--tree-row-h, 30px)
+      )
+      0
+  );
+}
+
+.shell[data-motion="true"] [data-motion-follow] {
+  translate: 0 var(--tree-motion-shift, 0px);
+}
+
+/* 动画期固定行宽：仅在确有滚动条时保留槽位（data-scrollbar 由动效脚本标记）。 */
+.shell[data-motion="true"][data-scrollbar="true"] .tree {
+  scrollbar-gutter: stable;
+}
+
 .rowHost {
   border-left: 2px solid transparent;
   cursor: default;
@@ -90,6 +113,10 @@
 }
 
 .rowHost[data-kind="case"] {
+  cursor: pointer;
+}
+
+.rowHost[data-kind="issue"] {
   cursor: pointer;
 }
 
@@ -260,7 +287,9 @@
 .typeChip,
 .implicitChip,
 .incomplete,
-.roundBadge {
+.roundBadge,
+.issueLevel,
+.issueStatus {
   align-items: center;
   display: inline-flex;
   flex: none;
@@ -275,6 +304,23 @@
   background: color-mix(in srgb, var(--chart-5) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--chart-5) 30%, transparent);
   color: color-mix(in srgb, var(--chart-5) 88%, var(--foreground));
+}
+
+.issueLevel {
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 34%, transparent);
+  color: color-mix(in srgb, var(--warning) 88%, var(--foreground));
+}
+
+.issueLevel[data-level="重大"],
+.issueLevel[data-level="严重"] {
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  border-color: color-mix(in srgb, var(--destructive) 32%, transparent);
+  color: color-mix(in srgb, var(--destructive) 88%, var(--foreground));
+}
+
+.issueStatus[data-status="closed"] {
+  color: var(--muted-foreground);
 }
 
 .count {

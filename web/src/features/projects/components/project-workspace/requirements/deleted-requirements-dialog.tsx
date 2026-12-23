@@ -252,9 +252,8 @@ export function DeletedRequirementsDialog({
                     <TooltipTrigger asChild>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="danger"
                         size="icon-xs"
-                        className={styles.purgeAction}
                         aria-label={`彻底删除 ${requirement.name}`}
                         disabled={actionInFlight}
                         onClick={() => onPurge(requirement)}
@@ -330,9 +329,8 @@ export function DeletedRequirementsDialog({
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="destructive"
                 size="xs"
-                className={styles.deleteAllAction}
                 disabled={actionInFlight || selectableRequirements.length === 0}
                 onClick={() => onPurgeMany(selectableRequirements, true)}
               >

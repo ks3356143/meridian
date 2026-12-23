@@ -315,13 +315,26 @@ func TestIssueCreateCloseAndReopen(t *testing.T) {
 	issue, err := service.CreateIssue(ctx, CreateIssueInput{
 		ProjectID: projectID, TestItemID: item.ID, SheetID: "sheet-1", SheetName: "文档齐套性",
 		CheckID: "check-1", CheckTitle: "文档标识正确", Title: "文档标识缺失",
-		Description: "缺少密级标识", CreatedBy: "user-1",
+		Description: "缺少密级标识", Images: []string{"asset-1", " asset-2 ", ""}, CreatedBy: "user-1",
 	})
 	if err != nil {
 		t.Fatalf("立单失败: %v", err)
 	}
 	if issue.Status != "open" || issue.DefectType != "文档问题" || issue.Level != "一般" || issue.RoundNumber != 1 {
 		t.Fatalf("立单默认值不正确: %+v", issue)
+	}
+	if len(issue.Images) != 2 || issue.Images[0] != "asset-1" || issue.Images[1] != "asset-2" {
+		t.Fatalf("立单截图应去掉空 id 并去空格: %+v", issue.Images)
+	}
+	tooMany := make([]string, maxIssueImages+1)
+	for index := range tooMany {
+		tooMany[index] = strings.Repeat("x", index+1)
+	}
+	if _, err := service.CreateIssue(ctx, CreateIssueInput{
+		ProjectID: projectID, TestItemID: item.ID, CheckID: "check-2", Title: "截图超限",
+		Images: tooMany, CreatedBy: "user-1",
+	}); !errors.Is(err, ErrIssueInvalid) {
+		t.Fatalf("截图超过 %d 张应被拒绝，实际 %v", maxIssueImages, err)
 	}
 	if _, err := service.CreateIssue(ctx, CreateIssueInput{
 		ProjectID: projectID, TestItemID: item.ID, CheckID: "check-1", Title: "重复立单", CreatedBy: "user-1",
@@ -351,6 +364,9 @@ func TestIssueCreateCloseAndReopen(t *testing.T) {
 	issues, err := service.ListIssues(ctx, projectID, "")
 	if err != nil || len(issues) != 1 {
 		t.Fatalf("问题单列表不正确: %+v / %v", issues, err)
+	}
+	if len(issues[0].Images) != 2 || issues[0].Images[1] != "asset-2" {
+		t.Fatalf("问题单截图应随列表从库里读回: %+v", issues[0].Images)
 	}
 }
 

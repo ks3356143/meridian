@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import type { TreeApi } from "react-arborist";
 import {
   ChevronsDownUp,
@@ -19,12 +19,11 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { TestItemsWorkspace } from "@/features/test-items/types";
-import {
-  type TestItemsFilterResult,
-  type TestItemsQuickFilter,
-  type TestItemsTreeNode,
-} from "./test-items-tree-model";
+import { type TestItemsFilterResult, type TestItemsQuickFilter } from "./test-items-tree-filter";
+import { type TestItemsTreeNode } from "./test-items-tree-model";
 import { TestItemsTree, type TestItemsTreeAction, type TestItemsTreeMove } from "./test-items-tree";
+import { attachIssueNodes } from "./test-items-tree-issues";
+import { useTestItemsIssues } from "./use-test-items-issues";
 import styles from "./test-items-workbench.module.css";
 
 type TestItemsWorkbenchTreePaneProps = {
@@ -84,6 +83,11 @@ export function TestItemsWorkbenchTreePane({
   onFolderOpen,
   onStaticDeleteOpen,
 }: TestItemsWorkbenchTreePaneProps) {
+  const { issues, activeIssue, selectIssue } = useTestItemsIssues(projectId, workspace);
+  const nodesWithIssues = useMemo(
+    () => attachIssueNodes(filteredTree.nodes, issues),
+    [filteredTree.nodes, issues],
+  );
   return (
     <aside className={styles.treePane}>
       <div className={styles.toolbar}>
@@ -296,13 +300,22 @@ export function TestItemsWorkbenchTreePane({
           </div>
         ) : (
           <TestItemsTree
-            nodes={filteredTree.nodes}
+            nodes={nodesWithIssues}
             storageKey={`cm:test-items-tree:${projectId}`}
             selectedId={selectedId}
             selectedCaseId={selectedCaseId}
+            selectedIssueId={activeIssue?.id ?? ""}
             treeRef={treeRef}
             forceExpanded={searchActive}
-            onSelect={onSelectNode}
+            onSelect={(node) => {
+              // 问题单节点只切换右侧面板，不走测试项/用例的选中逻辑。
+              if (node.kind === "issue") {
+                selectIssue(node.refId ?? "");
+                return;
+              }
+              selectIssue("");
+              onSelectNode(node);
+            }}
             onAction={workspace.allRounds ? undefined : onTreeAction}
             onRenameNode={workspace.allRounds ? undefined : onRenameNode}
             onMoveNode={workspace.allRounds ? undefined : onTreeMove}

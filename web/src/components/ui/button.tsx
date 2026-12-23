@@ -13,6 +13,7 @@ const buttonVariantClasses = {
   secondary: styles.secondary,
   ghost: styles.ghost,
   destructive: styles.destructive,
+  danger: styles.danger,
   link: styles.link,
 } as const;
 

@@ -149,12 +149,25 @@
   filter: brightness(1.04);
 }
 
+/* 内容块、卡片标题行、表格行里的破坏性入口：非实心红（浅红底 + 红边 + 红字/图标），
+   危险色一眼可辨，但不抢主操作层级；实心红只留给弹窗确认与批量删除这类独立主按钮。 */
+:where(.danger) {
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  border-color: color-mix(in srgb, var(--destructive) 28%, transparent);
+  color: color-mix(in srgb, var(--destructive) 88%, var(--foreground));
+}
+
+:where(.danger):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--destructive) 17%, transparent);
+  border-color: color-mix(in srgb, var(--destructive) 48%, transparent);
+  color: var(--destructive);
+}
+
 :where(.link) {
   color: var(--primary);
   text-decoration-line: underline;
   text-underline-offset: 0.25rem;
 }
-
 :where(.link):hover:not(:disabled) {
   text-decoration-line: underline;
 }

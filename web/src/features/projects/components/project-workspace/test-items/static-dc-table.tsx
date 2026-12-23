@@ -1,29 +1,47 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Info, X } from "lucide-react";
+import { cn } from "cn";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { requestBlob } from "@/api/client";
+import { ImagePreviewDialog } from "@/components/shared/image-preview-dialog";
 import type { StaticReviewCheck, StaticReviewSheet } from "@/features/test-items/types";
 import { checkFullText, practiceTone } from "./static-dc-model";
 import { RESULT_LABEL, visibleChecks } from "./static-dc-model";
 import styles from "./static-workbench.module.css";
 import dcStyles from "./static-dc.module.css";
 
-function AssetThumb({
+function useBlobUrl(blob: Blob | undefined) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!blob) {
+      setUrl("");
+      return;
+    }
+    const objectURL = URL.createObjectURL(blob);
+    setUrl(objectURL);
+    return () => URL.revokeObjectURL(objectURL);
+  }, [blob]);
+  return url;
+}
+
+export function AssetThumb({
   projectCode,
   assetId,
   onRemove,
+  className,
 }: {
   projectCode: string;
   assetId: string;
   onRemove?: () => void;
+  className?: string;
 }) {
-  const [url, setUrl] = useState("");
   const frameRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const element = frameRef.current;
     if (!element) return;
@@ -55,21 +73,29 @@ function AssetThumb({
     gcTime: 10 * 60 * 1000,
     retry: false,
   });
-  useEffect(() => {
-    if (!assetQuery.data) {
-      setUrl("");
-      return;
-    }
-    const objectURL = URL.createObjectURL(assetQuery.data);
-    setUrl(objectURL);
-    return () => URL.revokeObjectURL(objectURL);
-  }, [assetQuery.data]);
+  // 预览时才取原图（不带 w 后端返回原图），列表里只加载 480 宽的缩略图。
+  const fullQuery = useQuery({
+    queryKey: ["dc-asset-full", projectCode, assetId],
+    queryFn: ({ signal }) =>
+      requestBlob(
+        `/api/v1/projects/${encodeURIComponent(projectCode)}/assets/${encodeURIComponent(assetId)}`,
+        signal,
+      ),
+    enabled: open,
+    staleTime: Infinity,
+    gcTime: 10 * 60 * 1000,
+    retry: false,
+  });
+  const url = useBlobUrl(assetQuery.data);
+  const fullUrl = useBlobUrl(fullQuery.data);
   return (
-    <div ref={frameRef} className={dcStyles.dcImageItem}>
+    <div ref={frameRef} className={cn(dcStyles.dcImageItem, className)}>
       {url ? (
-        <a href={url} target="_blank" rel="noreferrer">
-          <img src={url} alt="审查截图" loading="lazy" decoding="async" />
-        </a>
+        <ImagePreviewDialog src={fullUrl || url} alt="审查截图" open={open} onOpenChange={setOpen}>
+          <button type="button" className={dcStyles.dcImageTrigger} aria-label="预览截图">
+            <img src={url} alt="审查截图" loading="lazy" decoding="async" />
+          </button>
+        </ImagePreviewDialog>
       ) : (
         <span>{assetQuery.isError ? "加载失败" : "加载中…"}</span>
       )}

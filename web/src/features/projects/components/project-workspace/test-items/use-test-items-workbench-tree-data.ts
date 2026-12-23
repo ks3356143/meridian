@@ -1,12 +1,8 @@
 import { useMemo } from "react";
 import type { TestItemsWorkspace } from "@/features/test-items/types";
 import type { Project } from "../../../types";
-import {
-  buildTestItemsTree,
-  filterTestItemsTree,
-  platformApplies,
-  type TestItemsQuickFilter,
-} from "./test-items-tree-model";
+import { buildTestItemsTree, platformApplies } from "./test-items-tree-model";
+import { filterTestItemsTree, type TestItemsQuickFilter } from "./test-items-tree-filter";
 
 /** 测试项页的派生树数据：类型筛选、树节点、搜索/快捷筛选结果与静态项统计。 */
 export function useTestItemsWorkbenchTreeData(options: {

@@ -1,0 +1,4 @@
+/* 轮次切换器入场/退场的承载槽：只做布局，动效由 Motion 在内联样式里驱动。 */
+.slot {
+  display: inline-flex;
+}

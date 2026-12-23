@@ -69,3 +69,35 @@ func TestListCountsWorkspaceObjectsLive(t *testing.T) {
 			got.TestItemsTotal, got.CasesTotal, got.CasesExecuted)
 	}
 }
+
+func TestListCountsOpenIssuesLive(t *testing.T) {
+	service, db := newCountsFixture(t)
+
+	statements := []string{
+		`INSERT INTO issues (id, project_id, round_id, round_number, test_item_id, title, level, status, created_by, created_at, updated_at)
+		 VALUES ('issue-1', 'project-1', 'round-1', 1, 'item-1', '重大问题', '重大', 'open', 'user-1', datetime('now'), datetime('now'))`,
+		`INSERT INTO issues (id, project_id, round_id, round_number, test_item_id, title, level, status, created_by, created_at, updated_at)
+		 VALUES ('issue-2', 'project-1', 'round-1', 1, 'item-1', '一般问题一', '一般', 'open', 'user-1', datetime('now'), datetime('now'))`,
+		`INSERT INTO issues (id, project_id, round_id, round_number, test_item_id, title, level, status, created_by, created_at, updated_at)
+		 VALUES ('issue-3', 'project-1', 'round-1', 1, 'item-2', '一般问题二', '一般', 'open', 'user-1', datetime('now'), datetime('now'))`,
+		`INSERT INTO issues (id, project_id, round_id, round_number, test_item_id, title, level, status, created_by, created_at, updated_at)
+		 VALUES ('issue-4', 'project-1', 'round-1', 1, 'item-2', '建议改进', '建议改进', 'open', 'user-1', datetime('now'), datetime('now'))`,
+		`INSERT INTO issues (id, project_id, round_id, round_number, test_item_id, title, level, status, created_by, created_at, updated_at)
+		 VALUES ('issue-5', 'project-1', 'round-1', 1, 'item-2', '已关闭的严重问题', '严重', 'closed', 'user-1', datetime('now'), datetime('now'))`,
+	}
+	for _, statement := range statements {
+		if err := db.Exec(statement).Error; err != nil {
+			t.Fatalf("写入问题单失败: %v", err)
+		}
+	}
+
+	all, err := service.List(context.Background())
+	if err != nil {
+		t.Fatalf("查询项目列表失败: %v", err)
+	}
+	got := all[0].OpenIssues
+	if got.Critical != 1 || got.Serious != 0 || got.Normal != 2 || got.Suggestion != 1 {
+		t.Fatalf("未闭环问题计数 = 重大 %d / 严重 %d / 一般 %d / 建议改进 %d, 期望 1 / 0 / 2 / 1",
+			got.Critical, got.Serious, got.Normal, got.Suggestion)
+	}
+}

@@ -19,7 +19,7 @@ export function useTestItemsWorkbenchTreeShortcuts(options: {
       // 快捷键只在树获得焦点时生效，避免在详情按钮/空白处按 Delete 误删树节点。
       if (!target?.closest('[role="tree"]')) return;
       const node = treeRef.current?.focusedNode;
-      if (!node || node.data.kind === "group") return;
+      if (!node || node.data.kind === "group" || node.data.kind === "issue") return;
       if (target.closest("input, textarea") || target.isContentEditable) return;
       if (event.key === "F2") {
         event.preventDefault();

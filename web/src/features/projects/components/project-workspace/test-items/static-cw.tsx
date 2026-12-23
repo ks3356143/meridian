@@ -119,7 +119,7 @@ export function CwWorkbench({ state, update }: { state: StaticState; update: Sta
                         })
                       }
                     >
-                      <Button type="button" size="icon-xs" variant="ghost" aria-label="删除文件行">
+                      <Button type="button" size="icon-xs" variant="danger" aria-label="删除文件行">
                         <Trash2 aria-hidden />
                       </Button>
                     </ConfirmAction>

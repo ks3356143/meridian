@@ -4,7 +4,7 @@ import * as React from "react";
 import * as AlertDialogPrimitive from "@animate-ui/react/primitives/radix-ui/alert-dialog";
 
 import { cn } from "cn";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants, type ButtonVariant } from "@/components/ui/button";
 import { useOverlayFocusReturn } from "./use-overlay-focus-return";
 
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
@@ -109,9 +109,17 @@ function AlertDialogDescription({
 
 function AlertDialogAction({
   className,
+  variant = "default",
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
-  return <AlertDialogPrimitive.Action className={cn(buttonVariants(), className)} {...props} />;
+}: React.ComponentProps<typeof AlertDialogPrimitive.Action> & {
+  variant?: ButtonVariant;
+}) {
+  return (
+    <AlertDialogPrimitive.Action
+      className={cn(buttonVariants({ variant }), className)}
+      {...props}
+    />
+  );
 }
 
 function AlertDialogCancel({

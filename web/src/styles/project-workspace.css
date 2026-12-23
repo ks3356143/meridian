@@ -535,7 +535,8 @@ main.workspace-route::-webkit-scrollbar-thumb {
   color: var(--topbar-danger);
 }
 
-/* 安全等级徽标：实心语义色，顶栏里最醒目的身份标签（A 红 / B 橙 / C 蓝）。 */
+/* 安全等级徽标：实心语义色，顶栏里最醒目的身份标签（A 红 / B 橙 / C 蓝）。
+   实心底色不加顶部内高光：那会在边框与底色之间留一条浅色缝，看起来像没填满（2026-12-23 用户反馈）。 */
 .workspace-topbar-level {
   height: 1.75rem;
   padding-inline: 0.625rem;
@@ -551,9 +552,7 @@ main.workspace-route::-webkit-scrollbar-thumb {
     var(--warning)
   );
   color: var(--warning-foreground);
-  box-shadow:
-    inset 0 1px 0 #ffffff66,
-    0 3px 10px -6px color-mix(in srgb, var(--warning) 60%, transparent);
+  box-shadow: 0 3px 10px -6px color-mix(in srgb, var(--warning) 60%, transparent);
 }
 
 .workspace-topbar-level[data-variant="danger"] {
@@ -564,18 +563,14 @@ main.workspace-route::-webkit-scrollbar-thumb {
     var(--destructive)
   );
   color: var(--destructive-foreground);
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 3px 10px -6px color-mix(in srgb, var(--destructive) 55%, transparent);
+  box-shadow: 0 3px 10px -6px color-mix(in srgb, var(--destructive) 55%, transparent);
 }
 
 .workspace-topbar-level[data-variant="info"] {
   border-color: color-mix(in srgb, var(--info) 70%, #1e3a8a);
   background: linear-gradient(180deg, color-mix(in srgb, var(--info) 86%, white), var(--info));
   color: var(--info-foreground);
-  box-shadow:
-    inset 0 1px 0 #ffffff4d,
-    0 3px 10px -6px color-mix(in srgb, var(--info) 50%, transparent);
+  box-shadow: 0 3px 10px -6px color-mix(in srgb, var(--info) 50%, transparent);
 }
 
 .workspace-topbar button,

@@ -1,4 +1,14 @@
-.dangerButton {
-  background: var(--destructive);
-  color: var(--primary-foreground);
+/* 通用确认弹窗：与需求删除等业务弹窗同一套紧凑版式（内边距、标题与说明字号一致）。 */
+.dialog {
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.dialog :global([data-slot="alert-dialog-title"]) {
+  font-size: 1rem;
+}
+
+.dialog :global([data-slot="alert-dialog-description"]) {
+  font-size: 0.78rem;
+  line-height: 1.6;
 }

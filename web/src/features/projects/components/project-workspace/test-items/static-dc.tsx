@@ -374,6 +374,8 @@ export function DcWorkbench({ testItemId, projectCode, state, catalog, update }:
           onClose={() => setIssueTarget(null)}
           onCreated={() => {
             void queryClient.invalidateQueries({ queryKey: ["issues", projectCode] });
+            // 项目详情与列表的「未闭环问题」读项目计数，立单后要一起刷新。
+            void queryClient.invalidateQueries({ queryKey: ["projects"] });
             setIssueTarget(null);
           }}
         />

@@ -1,0 +1,15 @@
+/* 图片预览：弹窗只装一张图，尺寸跟随图片并封顶在视口内。 */
+.content {
+  gap: 0;
+  max-height: calc(100vh - 2rem) !important;
+  max-width: calc(100vw - 2rem) !important;
+  padding: 0.5rem;
+  width: fit-content !important;
+}
+
+.image {
+  display: block;
+  max-height: calc(100vh - 3rem);
+  max-width: 100%;
+  object-fit: contain;
+}

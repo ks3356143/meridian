@@ -3,6 +3,7 @@ package projects
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -190,6 +191,42 @@ func (r *Repository) CountUserReferences(ctx context.Context, userID string) (in
 		return 0, err
 	}
 	return memberCount + ownerCount, nil
+}
+
+// CountOpenIssues 按等级统计项目下未关闭的正式问题单。
+// projects 表的 critical_issues 等四列同样是没有写入方的历史列，读取时统一实时聚合。
+func (r *Repository) CountOpenIssues(ctx context.Context, projectIDs []string) (map[string]OpenIssues, error) {
+	counts := make(map[string]OpenIssues, len(projectIDs))
+	if len(projectIDs) == 0 {
+		return counts, nil
+	}
+	var rows []struct {
+		ProjectID string
+		Level     string
+		Total     int
+	}
+	if err := r.db.WithContext(ctx).Table("issues").
+		Select("project_id, level, COUNT(*) AS total").
+		Where("project_id IN ? AND status = 'open'", projectIDs).
+		Group("project_id, level").
+		Scan(&rows).Error; err != nil {
+		return nil, fmt.Errorf("统计项目未闭环问题单失败: %w", err)
+	}
+	for _, row := range rows {
+		entry := counts[row.ProjectID]
+		switch strings.TrimSpace(row.Level) {
+		case "重大":
+			entry.Critical += row.Total
+		case "严重":
+			entry.Serious += row.Total
+		case "建议改进":
+			entry.Suggestion += row.Total
+		default:
+			entry.Normal += row.Total
+		}
+		counts[row.ProjectID] = entry
+	}
+	return counts, nil
 }
 
 // WorkspaceCounts 是项目下工作区数据的实时计数。

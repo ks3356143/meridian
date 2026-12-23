@@ -27,8 +27,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { issuesApi } from "@/features/test-items/api";
+import { parseIssueDescription } from "@/features/test-items/issue-description";
 import type { Issue } from "@/features/test-items/types";
 import type { ProjectWorkspaceOutletContext } from "../project-workspace-layout";
+import { AssetThumb } from "../test-items/static-dc-table";
+import dcStyles from "../test-items/static-dc.module.css";
 import styles from "./issues-module.module.css";
 
 const LEVELS = ["重大", "严重", "一般", "建议改进"];
@@ -63,6 +66,10 @@ export function IssuesModule() {
   }, [issuesQuery.data, statusFilter]);
 
   const active = (issuesQuery.data ?? []).find((issue) => issue.id === activeId) ?? null;
+  const segments = useMemo(
+    () => parseIssueDescription(active?.description ?? "", active?.images ?? []),
+    [active],
+  );
   const openCount = (issuesQuery.data ?? []).filter((issue) => issue.status === "open").length;
   const severityStats = useMemo(() => {
     const all = issuesQuery.data ?? [];
@@ -88,6 +95,8 @@ export function IssuesModule() {
       toast.success("问题单已更新");
       setClosureNote("");
       void queryClient.invalidateQueries({ queryKey: ["issues", project.id] });
+      // 项目详情与列表的「未闭环问题」读项目计数，关单或重新打开后要一起刷新。
+      void queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "更新失败"),
   });
@@ -243,7 +252,24 @@ export function IssuesModule() {
               </div>
               <Field>
                 <FieldLabel>问题描述</FieldLabel>
-                <p className={styles.detailText}>{active.description || "（无描述）"}</p>
+                <div className={styles.detailText}>
+                  {segments.length === 0
+                    ? "（无描述）"
+                    : segments.map((segment, index) =>
+                        segment.type === "text" ? (
+                          <p key={index} className={styles.detailParagraph}>
+                            {segment.text}
+                          </p>
+                        ) : (
+                          <AssetThumb
+                            key={index}
+                            className={dcStyles.dcImageInline}
+                            projectCode={project.id}
+                            assetId={segment.assetId}
+                          />
+                        ),
+                      )}
+                </div>
               </Field>
               <Field>
                 <FieldLabel htmlFor="issue-level">等级</FieldLabel>

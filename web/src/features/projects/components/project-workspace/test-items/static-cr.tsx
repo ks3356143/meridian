@@ -190,7 +190,7 @@ export function CrWorkbench({
                       })
                     }
                   >
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label="删除审查目标">
+                    <Button type="button" size="icon-sm" variant="danger" aria-label="删除审查目标">
                       <Trash2 aria-hidden />
                     </Button>
                   </ConfirmAction>

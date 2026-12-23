@@ -38,6 +38,7 @@ type Issue struct {
 	TargetDocument     string     `gorm:"column:target_document" json:"targetDocument"`
 	Title              string     `gorm:"column:title" json:"title"`
 	Description        string     `gorm:"column:description" json:"description"`
+	Images             []string   `gorm:"column:images_json;serializer:json" json:"images"`
 	DefectType         string     `gorm:"column:defect_type" json:"defectType"`
 	Level              string     `gorm:"column:level" json:"level"`
 	ClosureMethod      string     `gorm:"column:closure_method" json:"closureMethod"`
@@ -54,20 +55,21 @@ func (Issue) TableName() string { return "issues" }
 
 // CreateIssueInput 立单入参。
 type CreateIssueInput struct {
-	ProjectID     string `json:"-"`
-	RoundID       string `json:"roundId"`
-	TestItemID    string `json:"testItemId"`
-	SheetID       string `json:"sheetId"`
-	SheetName     string `json:"sheetName"`
-	CheckID       string `json:"checkId"`
-	CheckTitle    string `json:"checkTitle"`
-	TargetDoc     string `json:"targetDocument"`
-	Title         string `json:"title"`
-	Description   string `json:"description"`
-	DefectType    string `json:"defectType"`
-	Level         string `json:"level"`
-	ClosureMethod string `json:"closureMethod"`
-	CreatedBy     string `json:"-"`
+	ProjectID     string   `json:"-"`
+	RoundID       string   `json:"roundId"`
+	TestItemID    string   `json:"testItemId"`
+	SheetID       string   `json:"sheetId"`
+	SheetName     string   `json:"sheetName"`
+	CheckID       string   `json:"checkId"`
+	CheckTitle    string   `json:"checkTitle"`
+	TargetDoc     string   `json:"targetDocument"`
+	Title         string   `json:"title"`
+	Description   string   `json:"description"`
+	Images        []string `json:"images"`
+	DefectType    string   `json:"defectType"`
+	Level         string   `json:"level"`
+	ClosureMethod string   `json:"closureMethod"`
+	CreatedBy     string   `json:"-"`
 }
 
 // UpdateIssueInput 问题单更新入参；指针为空表示不改。
@@ -81,10 +83,17 @@ type UpdateIssueInput struct {
 	UpdatedBy     string  `json:"-"`
 }
 
+// maxIssueImages 与检查项截图上限一致。
+const maxIssueImages = 9
+
 // CreateIssue 从 DC 不通过项立单。
 func (s *Service) CreateIssue(ctx context.Context, input CreateIssueInput) (Issue, error) {
 	title := strings.TrimSpace(input.Title)
 	if title == "" {
+		return Issue{}, ErrIssueInvalid
+	}
+	images := normalizeIssueImages(input.Images)
+	if len(images) > maxIssueImages {
 		return Issue{}, ErrIssueInvalid
 	}
 	item, err := s.GetTestItem(ctx, input.TestItemID)
@@ -129,7 +138,7 @@ func (s *Service) CreateIssue(ctx context.Context, input CreateIssueInput) (Issu
 		TestItemID: item.ID, TestItemIdentifier: item.Identifier,
 		SourceSheetID: input.SheetID, SourceSheetName: input.SheetName,
 		SourceCheckID: input.CheckID, SourceCheckTitle: input.CheckTitle,
-		TargetDocument: input.TargetDoc, Title: title, Description: input.Description,
+		TargetDocument: input.TargetDoc, Title: title, Description: input.Description, Images: images,
 		DefectType:    defaultString(input.DefectType, "文档问题"),
 		Level:         defaultString(input.Level, "一般"),
 		ClosureMethod: defaultString(input.ClosureMethod, "修改文档"),
@@ -220,6 +229,17 @@ func (s *Service) UpdateIssue(ctx context.Context, issueID string, input UpdateI
 		return Issue{}, fmt.Errorf("保存问题单失败: %w", err)
 	}
 	return issue, nil
+}
+
+// normalizeIssueImages 去掉空 id，保证落库的是非空列表（无图片时为 []）。
+func normalizeIssueImages(ids []string) []string {
+	images := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if trimmed := strings.TrimSpace(id); trimmed != "" {
+			images = append(images, trimmed)
+		}
+	}
+	return images
 }
 
 func defaultString(value, fallback string) string {

@@ -24,13 +24,13 @@
 - 新写代码前先看目标文件当前行数，预计会超标就**先拆再加**，不要写完再返工。
 - 例外：自动生成的代码、迁移 SQL、第三方 vendored 代码不受此限；规则文档拆分到 `.claude/rules/`，单篇仍需 ≤200 行。
 
-### 三、超标文件记录（2026-12-22 复核）
+### 三、超标文件记录（2026-12-23 复核）
 
-已拆（只搬代码不改行为，双端全量测试通过）：2026-12-17 的 8 个历史超标文件（requirements/service.go、assets/service.go、api/requirement_flow_test.go、testitems/service_test.go、requirements-tree.tsx、test-items-workbench.tsx、requirement-detail.tsx、requirements-layout.tsx）；2026-12-18 的 `features/test-items/types.ts`（按领域拆到 `types/`）、`testitems/service.go`（拆出 service_crud.go / service_counts.go）与 `contentblocks/nodes.go`（文本提取与属性读取拆出 nodes_text.go，566 → 478 行）；2026-12-22 的 `testitems/static.go`（默认状态构造、字段归一与提交校验拆到 static_state.go，600 → 436 行）与 `testitems/rounds.go`（轮次复制拆到 rounds_copy.go / rounds_copy_items.go，685 → 75 行）。拆出的文件都在阈值内。
+已拆（只搬代码不改行为，双端全量测试通过）：2026-12-17 的 8 个历史超标文件（requirements/service.go、assets/service.go、api/requirement_flow_test.go、testitems/service_test.go、requirements-tree.tsx、test-items-workbench.tsx、requirement-detail.tsx、requirements-layout.tsx）；2026-12-18 的 `features/test-items/types.ts`（按领域拆到 `types/`）、`testitems/service.go`（拆出 service_crud.go / service_counts.go）与 `contentblocks/nodes.go`（文本提取与属性读取拆出 nodes_text.go，566 → 478 行）；2026-12-22 的 `testitems/static.go`（默认状态构造、字段归一与提交校验拆到 static_state.go，600 → 436 行）与 `testitems/rounds.go`（轮次复制拆到 rounds_copy.go / rounds_copy_items.go，685 → 75 行）。拆出的文件都在阈值内。2026-12-23 的 `project-workspace/round-switcher.tsx`（新建轮次向导拆到 round-copy-wizard.tsx，415 → 165 行）只动了前端，验证为 `npm run check`；2026-12-23 的 `test-items/test-items-tree.tsx`（行与右键菜单拆到 test-items-tree-row.tsx / test-items-tree-menu.tsx，556 → 312 行）验证为 `npm run check` 与浏览器全页面巡检。
 
-仍有 26 个文件超阈值，本轮未拆；后续改动触及这些文件时按「先拆再加」处理（行数会随改动变化，以 `git ls-files '*.ts' '*.tsx' '*.go' | xargs wc -l` 复核为准）：
+仍有 24 个文件超阈值，本轮未拆；后续改动触及这些文件时按「先拆再加」处理（行数会随改动变化，以 `git ls-files '*.ts' '*.tsx' '*.go' | xargs wc -l` 复核为准）：
 - Go（5）：contentblocks/importer.go 641、testitems/steps.go 555、api/v1/testitems/routes.go 548、requirements/parser.go 535、testitems/annotations.go 530。
-- TSX（15）：assets/components/received-asset-table.tsx 656、assets/received-assets-workbench.tsx 641、requirements/requirements-candidate-workbench.tsx 599、requirements/requirement-create-dialog.tsx 588、test-items/test-items-tree.tsx 556、requirements/body/requirement-body.tsx 540、test-items/case-steps-section.tsx 499、requirements/requirements-candidate-tree.tsx 451、requirements/requirement-bulk-update-dialog.tsx 449、test-items/step-rich-editor.tsx 445、requirements/requirement-bulk-paste-dialog.tsx 431、test-items/quick-issues-panel.tsx 426、test-items/test-items-from-requirements-dialog.tsx 425、test-items/static-sa.tsx 418、round-switcher.tsx 415。
+- TSX（13）：assets/components/received-asset-table.tsx 656、assets/received-assets-workbench.tsx 641、requirements/requirements-candidate-workbench.tsx 599、requirements/requirement-create-dialog.tsx 588、requirements/body/requirement-body.tsx 540、test-items/case-steps-section.tsx 499、requirements/requirements-candidate-tree.tsx 451、requirements/requirement-bulk-update-dialog.tsx 449、test-items/step-rich-editor.tsx 445、requirements/requirement-bulk-paste-dialog.tsx 431、test-items/quick-issues-panel.tsx 426、test-items/test-items-from-requirements-dialog.tsx 425、test-items/static-sa.tsx 418。
 - TS（6）：requirements/use-requirement-tree-motion.ts 691、assets/use-received-assets-workbench.ts 558、test-items/use-test-items-workbench.ts 528、features/test-items/api.ts 334、test-items/test-items-tree-model.ts 320、requirements/body/requirement-tiptap-extensions.ts 305。
 
 后续新增超标按上表阈值先拆再加。

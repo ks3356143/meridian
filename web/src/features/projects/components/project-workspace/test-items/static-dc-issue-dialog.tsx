@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -20,8 +20,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { issuesApi } from "@/features/test-items/api";
+import { issueImageToken } from "@/features/test-items/issue-description";
 import type { Issue, StaticReviewCheck, StaticReviewSheet } from "@/features/test-items/types";
 import { checkFullText } from "./static-dc-model";
+import { AssetThumb } from "./static-dc-table";
+import dcStyles from "./static-dc.module.css";
 
 export function IssueCreateDialog({
   open,
@@ -44,6 +47,30 @@ export function IssueCreateDialog({
   const [description, setDescription] = useState(check.notes);
   const [level, setLevel] = useState("一般");
   const [submitting, setSubmitting] = useState(false);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const descriptionTouchedRef = useRef(false);
+  const images = check.images ?? [];
+
+  // 在光标处插入 [截图N] 占位符，并保证它独占一行；问题单里占位符会换成整行图片。
+  const insertImageToken = (index: number) => {
+    const el = descriptionRef.current;
+    if (!el) return;
+    const token = issueImageToken(index);
+    const start = descriptionTouchedRef.current
+      ? (el.selectionStart ?? description.length)
+      : description.length;
+    const end = descriptionTouchedRef.current ? (el.selectionEnd ?? start) : description.length;
+    const before = description.slice(0, start);
+    const after = description.slice(end);
+    const prefix = before !== "" && !before.endsWith("\n") ? "\n" : "";
+    const suffix = after.startsWith("\n") ? "" : "\n";
+    setDescription(before + prefix + token + suffix + after);
+    const caret = before.length + prefix.length + token.length + suffix.length;
+    window.requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
 
   const submit = async () => {
     if (!title.trim()) return;
@@ -58,6 +85,7 @@ export function IssueCreateDialog({
         targetDocument: sheet.targetDocumentName || sheet.name,
         title: title.trim(),
         description,
+        images,
         defectType: "文档问题",
         level,
         closureMethod: "修改文档",
@@ -92,10 +120,37 @@ export function IssueCreateDialog({
             <FieldLabel htmlFor="issue-desc">问题描述</FieldLabel>
             <Textarea
               id="issue-desc"
+              ref={descriptionRef}
               rows={4}
               value={description}
+              onFocus={() => {
+                descriptionTouchedRef.current = true;
+              }}
               onChange={(event) => setDescription(event.target.value)}
             />
+            {images.length > 0 ? (
+              <>
+                <div className={dcStyles.dcImageGrid}>
+                  {images.map((assetId) => (
+                    <AssetThumb key={assetId} projectCode={projectCode} assetId={assetId} />
+                  ))}
+                </div>
+                <div className={dcStyles.dcInsertRow}>
+                  <span>把光标放到要插图的位置，再点：</span>
+                  {images.map((assetId, index) => (
+                    <Button
+                      key={assetId}
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => insertImageToken(index)}
+                    >
+                      插入截图{index + 1}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            ) : null}
           </Field>
           <Field>
             <FieldLabel>等级</FieldLabel>

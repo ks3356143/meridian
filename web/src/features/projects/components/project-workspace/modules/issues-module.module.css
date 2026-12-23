@@ -281,6 +281,14 @@
   white-space: pre-wrap;
 }
 
+.detailParagraph {
+  margin: 0;
+}
+
+.detailText > * + * {
+  margin-top: 0.4rem;
+}
+
 .detailHint {
   color: var(--muted-foreground);
   font-size: 0.68rem;

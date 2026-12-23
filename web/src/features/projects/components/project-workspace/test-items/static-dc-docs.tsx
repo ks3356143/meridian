@@ -216,7 +216,7 @@ export function DcDocsTab({
                       <Button
                         type="button"
                         size="icon-xs"
-                        variant="ghost"
+                        variant="danger"
                         aria-label="删除受审文档"
                       >
                         <X aria-hidden />

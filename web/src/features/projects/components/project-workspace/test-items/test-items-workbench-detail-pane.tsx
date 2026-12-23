@@ -17,6 +17,8 @@ import type {
 import type { Project } from "../../../types";
 import { TestCasePanel } from "./test-case-panel";
 import { TestItemDetailPanel } from "./test-item-detail";
+import { IssueDocument } from "./issue-document";
+import { useTestItemsIssues } from "./use-test-items-issues";
 import styles from "./test-items-workbench.module.css";
 
 type TestItemsWorkbenchDetailPaneProps = {
@@ -132,9 +134,15 @@ export function TestItemsWorkbenchDetailPane({
   onBatchAssign,
   onOpenSearchHit,
 }: TestItemsWorkbenchDetailPaneProps) {
+  const { activeIssue } = useTestItemsIssues(projectId, workspace);
   return (
     <div className={styles.detailPane}>
-      {activeCase && activeCaseItem ? (
+      {activeIssue ? (
+        // 问题单节点：右侧按 Word《软件问题报告单》版式只读展示。
+        <PaneSwitch key={activeIssue.id} className={styles.detailAnimated}>
+          <IssueDocument issue={activeIssue} projectId={projectId} />
+        </PaneSwitch>
+      ) : activeCase && activeCaseItem ? (
         // 切实体整面板重挂：撤销栈与内部编辑态必须跟着用例清空，入场按页面级 Fade 口径淡入。
         <PaneSwitch key={activeCase.id} className={styles.detailAnimated}>
           <TestCasePanel

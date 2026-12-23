@@ -31,18 +31,19 @@ type IssueListInput struct {
 type CreateIssueInput struct {
 	Code string `path:"code"`
 	Body struct {
-		RoundID        string `json:"roundId,omitempty"`
-		TestItemID     string `json:"testItemId"`
-		SheetID        string `json:"sheetId,omitempty"`
-		SheetName      string `json:"sheetName,omitempty"`
-		CheckID        string `json:"checkId,omitempty"`
-		CheckTitle     string `json:"checkTitle,omitempty"`
-		TargetDocument string `json:"targetDocument,omitempty"`
-		Title          string `json:"title"`
-		Description    string `json:"description,omitempty"`
-		DefectType     string `json:"defectType,omitempty"`
-		Level          string `json:"level,omitempty"`
-		ClosureMethod  string `json:"closureMethod,omitempty"`
+		RoundID        string   `json:"roundId,omitempty"`
+		TestItemID     string   `json:"testItemId"`
+		SheetID        string   `json:"sheetId,omitempty"`
+		SheetName      string   `json:"sheetName,omitempty"`
+		CheckID        string   `json:"checkId,omitempty"`
+		CheckTitle     string   `json:"checkTitle,omitempty"`
+		TargetDocument string   `json:"targetDocument,omitempty"`
+		Title          string   `json:"title"`
+		Description    string   `json:"description,omitempty"`
+		Images         []string `json:"images,omitempty"`
+		DefectType     string   `json:"defectType,omitempty"`
+		Level          string   `json:"level,omitempty"`
+		ClosureMethod  string   `json:"closureMethod,omitempty"`
 	}
 }
 
@@ -97,7 +98,7 @@ func registerIssues(api huma.API, handler *Handler) {
 			SheetID: input.Body.SheetID, SheetName: input.Body.SheetName,
 			CheckID: input.Body.CheckID, CheckTitle: input.Body.CheckTitle,
 			TargetDoc: input.Body.TargetDocument, Title: input.Body.Title,
-			Description: input.Body.Description, DefectType: input.Body.DefectType,
+			Description: input.Body.Description, Images: input.Body.Images, DefectType: input.Body.DefectType,
 			Level: input.Body.Level, ClosureMethod: input.Body.ClosureMethod,
 			CreatedBy: currentUserID(ctx),
 		})

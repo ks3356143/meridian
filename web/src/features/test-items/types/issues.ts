@@ -14,6 +14,7 @@ export interface Issue {
   targetDocument: string;
   title: string;
   description: string;
+  images: string[];
   defectType: string;
   level: string;
   closureMethod: string;
@@ -36,6 +37,7 @@ export interface CreateIssuePayload {
   targetDocument?: string;
   title: string;
   description?: string;
+  images?: string[];
   defectType?: string;
   level?: string;
   closureMethod?: string;

@@ -17,12 +17,14 @@ import { EntranceFade } from "@/components/shared/entrance-fade";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/shared/skip-link";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { AnimatePresence } from "@/lib/motion";
 import { useAuthStore } from "@/stores/auth-store";
 import { useRevealActiveTab } from "@/hooks/use-reveal-active-tab";
 import { useResetScrollOnTabChange } from "@/hooks/use-reset-scroll-on-tab-change";
 import type { Project } from "@/features/projects/types";
 import { WorkspaceTopbar } from "./workspace-topbar";
 import { RoundSwitcher } from "./round-switcher";
+import { RoundSwitcherSlot } from "./round-switcher-slot";
 import { ALL_ROUNDS_ID, useRoundSelection } from "./use-round-selection";
 import styles from "./project-workspace-layout.module.css";
 
@@ -269,16 +271,20 @@ export function ProjectWorkspaceLayout({
         executionRate={executionRate}
         openIssues={openIssues}
         roundSwitcher={
-          showRoundSwitcher ? (
-            <RoundSwitcher
-              projectCode={project.id}
-              rounds={roundSelection.rounds}
-              roundId={roundSelection.roundId}
-              allowAll={allowAllRounds}
-              loading={roundSelection.isLoading}
-              onRoundChange={roundSelection.setRoundId}
-            />
-          ) : undefined
+          <AnimatePresence>
+            {showRoundSwitcher ? (
+              <RoundSwitcherSlot key="round-switcher">
+                <RoundSwitcher
+                  projectCode={project.id}
+                  rounds={roundSelection.rounds}
+                  roundId={roundSelection.roundId}
+                  allowAll={allowAllRounds}
+                  loading={roundSelection.isLoading}
+                  onRoundChange={roundSelection.setRoundId}
+                />
+              </RoundSwitcherSlot>
+            ) : null}
+          </AnimatePresence>
         }
         quickSwitcher={
           <AppQuickSwitcher

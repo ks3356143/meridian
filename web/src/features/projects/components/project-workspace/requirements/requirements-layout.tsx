@@ -37,7 +37,7 @@ export function RequirementsLayout({ project }: { project: Project }) {
   const [createSeed, setCreateSeed] = useState<RequirementCreateSeed | null>(null);
   // 关闭淡出期间保持打开时的 seed 与 key，避免表单被重置闪变；打开期间跟随当前值。
   const [createDialogSeed, setCreateDialogSeed] = useState<RequirementCreateSeed | null>(null);
-  if (createOpen) setCreateDialogSeed(createSeed);
+  if (createOpen && createDialogSeed !== createSeed) setCreateDialogSeed(createSeed);
   const [deletedOpen, setDeletedOpen] = useState(false);
   const [auditRequirement, setAuditRequirement] = useState<RequirementRecord | null>(null);
   const [batchMode, setBatchMode] = useState(false);
