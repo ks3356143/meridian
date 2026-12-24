@@ -703,23 +703,19 @@
   }
 }
 
+/* 全屏遮罩只过渡背景色：过渡 backdrop-filter 会让 Chromium 闪白整屏。 */
 .bodyDialog::backdrop {
   background-color: transparent;
-  backdrop-filter: blur(0);
-  transition:
-    background-color 220ms cubic-bezier(0.32, 0.72, 0, 1),
-    backdrop-filter 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: background-color 220ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .bodyDialog[open]::backdrop {
   background-color: color-mix(in srgb, var(--foreground) 35%, transparent);
-  backdrop-filter: blur(2px);
 }
 
 @starting-style {
   .bodyDialog[open]::backdrop {
     background-color: transparent;
-    backdrop-filter: blur(0);
   }
 }
 

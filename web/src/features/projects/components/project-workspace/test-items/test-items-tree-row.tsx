@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   Bug,
   ChevronRight,
@@ -72,8 +72,56 @@ export function TestItemsTreeRowHost({
   );
 }
 
-/** 行内重命名输入：复用行高，Enter 提交 / Esc 取消 / 失焦取消。 */
-function TreeRenameInput({ node }: { node: NodeApi<TestItemsTreeNode> }) {
+const TREE_INDENT_PX = 14;
+const GUIDE_COLUMN_OFFSET_PX = 8;
+
+type GuideSegment = {
+  key: string;
+  style: CSSProperties;
+};
+
+/** 层级引导线：每层祖先一列竖线（有后续同级才延续），当前行用水平短线接到节点。 */
+function buildGuideSegments(node: NodeApi<TestItemsTreeNode>): GuideSegment[] {
+  if (node.level <= 0) return [];
+  const segments: GuideSegment[] = [];
+  let child: NodeApi<TestItemsTreeNode> = node;
+  let ancestor = node.parent;
+  let direct = true;
+  while (ancestor && ancestor.level >= 0) {
+    const x = ancestor.level * TREE_INDENT_PX + GUIDE_COLUMN_OFFSET_PX;
+    if (direct) {
+      const hasNextSibling = child.nextSibling !== null;
+      segments.push({
+        key: "elbow-column",
+        style: { left: x, top: 0, width: 1, height: hasNextSibling ? "100%" : "50%" },
+      });
+      segments.push({
+        key: "elbow-branch",
+        style: {
+          left: x,
+          top: "calc(50% - 0.5px)",
+          width: TREE_INDENT_PX - GUIDE_COLUMN_OFFSET_PX,
+          height: 1,
+        },
+      });
+      direct = false;
+    } else if (child.nextSibling) {
+      segments.push({
+        key: `ancestor-${ancestor.id}`,
+        style: { left: x, top: 0, width: 1, height: "100%" },
+      });
+    }
+    child = ancestor;
+    ancestor = ancestor.parent;
+  }
+  return segments;
+}
+
+/** 行内重命名输入：复用行高，Enter 提交 / Esc 取消 / 失焦取消。 */ function TreeRenameInput({
+  node,
+}: {
+  node: NodeApi<TestItemsTreeNode>;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -116,6 +164,7 @@ export function TestItemsTreeRow({
 }) {
   const data = node.data;
   const tone = categoryTone(data.category ?? "");
+  const guides = buildGuideSegments(node);
   const isContainer = data.kind === "round" || data.kind === "group" || data.kind === "folder";
   // 每层都给类型图标：文件夹 Folder / 测试项 ListChecks / 用例 ClipboardList / 问题单 Bug，层级一眼分清。
   const Icon =
@@ -147,6 +196,13 @@ export function TestItemsTreeRow({
       data-tree-row="true"
       data-node-id={node.id}
     >
+      {guides.length > 0 ? (
+        <span className={styles.guides} aria-hidden>
+          {guides.map((segment) => (
+            <span key={segment.key} className={styles.guide} style={segment.style} />
+          ))}
+        </span>
+      ) : null}
       <span
         className={styles.twisty}
         data-open={node.isOpen ? "true" : "false"}
@@ -173,7 +229,12 @@ export function TestItemsTreeRow({
         <TreeRenameInput node={node} />
       ) : (
         // 只在真实溢出时挂 Tooltip；长标签省略后不再挤开右侧状态徽章。
-        <TruncatedText value={data.label} tooltipValue={data.label} className={styles.label} />
+        <TruncatedText
+          value={data.label}
+          tooltipValue={data.label}
+          hoverDelayMs={1200}
+          className={styles.label}
+        />
       )}
       {hasMeta ? (
         <span className={styles.meta}>

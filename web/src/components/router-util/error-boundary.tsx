@@ -1,8 +1,15 @@
 import { AlertTriangle, Home, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from "react-router";
 import { Button } from "@/components/ui/button";
+import {
+  canAutoReloadModule,
+  isModuleLoadFailure,
+  markModuleAutoReload,
+} from "@/lib/module-load-recovery";
 import { useAuthStore } from "@/stores/auth-store";
 import { AuthRequiredScreen } from "./auth-required-screen";
+import { RouteLoading } from "./route-loading";
 import { RouteStatusScreen } from "./route-status-screen";
 
 export function RouterErrorBoundary() {
@@ -12,6 +19,17 @@ export function RouterErrorBoundary() {
   const token = useAuthStore((state) => state.token);
   const status = isRouteErrorResponse(error) ? error.status : undefined;
   const isNotFound = status === 404;
+  const [autoReloading] = useState(() => isModuleLoadFailure(error) && canAutoReloadModule());
+
+  useEffect(() => {
+    if (!autoReloading) return;
+    markModuleAutoReload();
+    window.location.reload();
+  }, [autoReloading]);
+
+  if (autoReloading) {
+    return <RouteLoading />;
+  }
 
   if (!token) {
     return <AuthRequiredScreen />;

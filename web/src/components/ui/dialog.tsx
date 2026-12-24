@@ -23,7 +23,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn("fixed inset-0 z-50 bg-foreground/35 backdrop-blur-[2px]", className)}
+      className={cn("fixed inset-0 z-50 bg-foreground/35", className)}
       {...props}
     />
   );

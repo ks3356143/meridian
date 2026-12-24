@@ -13,17 +13,21 @@ export function TruncatedText({
   placeholder = "--",
   className,
   tooltipValue,
+  hoverDelayMs = 0,
 }: {
   value: string;
   placeholder?: string;
   className?: string;
   /** 悬浮提示内容；缺省与列表显示内容一致（例如列表只显示摘要、悬浮看全文）。 */
   tooltipValue?: string;
+  /** 鼠标悬停多久后出现全文提示（毫秒）；键盘 focus 始终立即出现。 */
+  hoverDelayMs?: number;
 }) {
   const textRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [truncated, setTruncated] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
+  const openTimerRef = useRef<number | null>(null);
   const text = value.length > 0 ? value : placeholder;
   const tooltipText = tooltipValue && tooltipValue.length > 0 ? tooltipValue : text;
 
@@ -31,6 +35,9 @@ export function TruncatedText({
     () => () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
+      }
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
       }
     },
     [],
@@ -56,7 +63,23 @@ export function TruncatedText({
     setOpen(true);
   };
 
+  const handlePointerEnter = () => {
+    if (hoverDelayMs <= 0) {
+      showIfTruncated();
+      return;
+    }
+    if (openTimerRef.current !== null) return;
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
+      showIfTruncated();
+    }, hoverDelayMs);
+  };
+
   const hideTooltip = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
     setOpen(false);
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = window.setTimeout(() => {
@@ -78,7 +101,7 @@ export function TruncatedText({
       className={cn("block max-w-full truncate", className)}
       aria-label={tooltipText}
       title={truncated ? undefined : tooltipText}
-      onPointerEnter={showIfTruncated}
+      onPointerEnter={handlePointerEnter}
       onPointerLeave={hideTooltip}
       onFocus={showIfTruncated}
       onBlur={hideTooltip}

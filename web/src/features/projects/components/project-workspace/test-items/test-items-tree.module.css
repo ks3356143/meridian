@@ -83,29 +83,19 @@
   border-left-color: color-mix(in srgb, var(--chart-4) 72%, transparent);
 }
 
-/* 类型分组图标跟随类别色相（老项目里四种静态类型各自成组）。 */
-.rowHost[data-kind="group"][data-tone="green"] .icon {
-  color: var(--primary);
+/* 节点类型色只给三类业务节点：测试项=品牌绿、用例=信息蓝、问题单=警告琥珀。
+   分组/文件夹图标保持中性灰，类别色相由分组左轨、计数、类型 chip 与非静态项色点承担，
+   避免文件夹与测试项/用例的图标撞色。 */
+.rowHost[data-kind="item"] .icon {
+  color: color-mix(in srgb, var(--primary) 90%, var(--foreground));
 }
 
-.rowHost[data-kind="group"][data-tone="blue"] .icon {
-  color: var(--info);
+.rowHost[data-kind="case"] .icon {
+  color: color-mix(in srgb, var(--info) 92%, var(--foreground));
 }
 
-.rowHost[data-kind="group"][data-tone="amber"] .icon {
-  color: var(--warning);
-}
-
-.rowHost[data-kind="group"][data-tone="violet"] .icon {
-  color: var(--chart-5);
-}
-
-.rowHost[data-kind="group"][data-tone="cyan"] .icon {
-  color: var(--chart-2);
-}
-
-.rowHost[data-kind="group"][data-tone="red"] .icon {
-  color: color-mix(in srgb, var(--chart-4) 90%, var(--destructive));
+.rowHost[data-kind="issue"] .icon {
+  color: color-mix(in srgb, var(--warning) 92%, var(--foreground));
 }
 
 .rowHost[data-kind="item"] {
@@ -165,11 +155,24 @@
   height: 100%;
   overflow: hidden;
   padding-right: 0.35rem;
+  position: relative;
   transition:
     background-color 0.18s var(--ease-out-strong),
     box-shadow 0.18s var(--ease-out-strong);
   width: 100%;
   white-space: nowrap;
+}
+
+/* 层级引导线画在行内左侧缩进区，不占布局、不拦截点击。 */
+.guides {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.guide {
+  background: color-mix(in srgb, var(--muted-foreground) 38%, transparent);
+  position: absolute;
 }
 
 .twisty {
